@@ -1,0 +1,27 @@
+# Bí mật và biến môi trường
+.env
+.env.*
+!.env.example
+
+# Ảnh dữ liệu đánh giá (lưu ở thư mục chung của đội, chỉ commit meta.json)
+eval/cases/**/*.jpg
+eval/cases/**/*.jpeg
+eval/cases/**/*.png
+eval/cases/**/*.webp
+
+# Cấu hình chạy cục bộ của từng máy
+.claude/launch.json
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Hệ điều hành và trình soạn thảo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

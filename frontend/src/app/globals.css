@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/*
+  Hướng thiết kế: bàn thẩm định chứng cứ.
+  Nền trung tính xám chì, một màu nhấn xanh mực con dấu cho hành động chính.
+  Màu trạng thái chỉ mang nghĩa (đạt / cần thêm / nghi giả).
+  Chi tiết riêng: góc ngắm camera ở mọi khung ảnh.
+*/
+
+@theme {
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --color-ink-50: #f6f6f5;
+  --color-ink-100: #ececea;
+  --color-ink-200: #dcdcd9;
+  --color-ink-300: #c2c2be;
+  --color-ink-400: #94948f;
+  --color-ink-500: #6c6c67;
+  --color-ink-600: #52524e;
+  --color-ink-700: #3d3d3a;
+  --color-ink-800: #282826;
+  --color-ink-900: #1b1b1a;
+  --color-ink-950: #111110;
+
+  --color-accent: #0f6b5c;
+  --color-accent-strong: #0b5549;
+  --color-accent-soft: #e3f0ec;
+
+  --color-good: #2c7a4b;
+  --color-good-soft: #e6f2ea;
+  --color-warn: #9a6212;
+  --color-warn-soft: #f8efdf;
+  --color-bad: #b3261e;
+  --color-bad-soft: #f9e5e3;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-ink-50);
+  color: var(--color-ink-900);
+}
