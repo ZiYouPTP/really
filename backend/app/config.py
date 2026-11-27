@@ -8,13 +8,19 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_version: str = "1.1.0"
+    app_version: str = "1.2.0"
     # Danh sách origin được gọi API, ngăn cách bằng dấu phẩy.
     cors_origins: str = "http://localhost:3000"
     # Origin dạng biểu thức chính quy, dùng cho URL preview của Vercel.
     cors_origin_regex: str | None = None
     # Khóa cho /eval/verify (BE-06).
     admin_key: str = ""
+
+    # Đăng nhập demo (việc xác thực sau BE-02): khóa ký token và mật khẩu 3 tài khoản demo.
+    token_secret: str = ""
+    demo_buyer_password: str = ""
+    demo_seller_password: str = ""
+    demo_admin_password: str = ""
 
     # Dùng từ BE-03 trở đi.
     supabase_url: str = ""

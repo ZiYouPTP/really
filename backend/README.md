@@ -1,15 +1,16 @@
 # Backend: Thật Không?
 
-FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md), chạy trên AWS Lambda ở `ap-southeast-1` qua Lambda Web Adapter.
+FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy trên AWS Lambda ở `ap-southeast-1` qua Lambda Web Adapter. Mọi đường dẫn có tiền tố `/api/v1`.
 
-## Trạng thái (BE-02)
+## Trạng thái (BE-02 theo v1.2)
 
 | Endpoint | Trạng thái |
 | --- | --- |
-| `GET /health` | Chạy; `db` luôn là `skipped` cho đến BE-03 |
-| `POST /challenge` | Chạy thật nhưng lưu trong bộ nhớ một tiến trình; BE-04 chuyển sang Supabase |
-| `POST /verify-claim` | Kiểm tra thử thách và ảnh thật; kết quả thẩm định là **bản stub** luôn trả TRUSTED, `images` rỗng; AI-02 thay bằng mô hình thật |
-| Endpoint còn lại trong thỏa thuận v1.1 | Chưa có (BE-06, BE-07) |
+| `GET /api/v1/health` | Chạy; `db` luôn là `skipped` cho đến BE-03 |
+| `POST /api/v1/challenge` | Chạy thật (trả 201), vô hiệu thử thách cũ của cùng đơn; lưu trong bộ nhớ một tiến trình, BE-04 chuyển sang Supabase |
+| `POST /api/v1/verify-claim` | Kiểm tra thử thách và đúng 3 ảnh thật; kết quả là **bản stub** luôn trả TRUSTED, `evidence[].url` là `null` cho đến BE-03; AI-02 thay bằng mô hình thật |
+| Định dạng lỗi | Đã theo v1.2: `{"error": {"code", "message", "details", "request_id"}}` + header `X-Request-ID` |
+| Đăng nhập, đơn hàng, khiếu nại, demo, đánh giá | **Chưa có**. Hiện chưa kiểm tra token: mọi request đều được nhận |
 
 ## Chạy trên máy
 
@@ -23,7 +24,7 @@ copy .env.example .env
 .venv\Scripts\uvicorn app.main:app --reload --port 8000
 ```
 
-Mở http://localhost:8000/docs để thử API. Frontend trỏ vào backend này bằng `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000` trong `frontend/.env.local`.
+Mở http://localhost:8000/api/v1/docs để thử API. Frontend trỏ vào backend này bằng `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1` trong `frontend/.env.local`.
 
 ## Kiểm tra trước khi mở PR
 

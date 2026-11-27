@@ -47,8 +47,12 @@ class ChallengeStore:
 
     def create(self, order_id: str, settings: Settings, now: datetime | None = None) -> StoredChallenge:
         if order_id not in DEMO_ORDER_IDS:
-            raise ApiError("order_not_found", 404, "Không tìm thấy đơn hàng này")
+            raise ApiError("not_found", 404, "Không tìm thấy đơn hàng này", {"resource": "order"})
         now = now or datetime.now(UTC)
+        # Thử thách cũ chưa dùng của cùng đơn bị vô hiệu (v1.2).
+        stale = [cid for cid, c in self._items.items() if c.order_id == order_id and c.used_at is None]
+        for cid in stale:
+            del self._items[cid]
         challenge = StoredChallenge(
             challenge_id=f"ch_{secrets.token_hex(6)}",
             order_id=order_id,
@@ -68,11 +72,18 @@ class ChallengeStore:
         now = now or datetime.now(UTC)
         challenge = self._items.get(challenge_id)
         if challenge is None:
-            raise ApiError("challenge_not_found", 404, "Không tìm thấy thử thách. Hãy nhận thử thách mới")
+            raise ApiError(
+                "not_found",
+                404,
+                "Không tìm thấy thử thách. Hãy nhận thử thách mới",
+                {"resource": "challenge"},
+            )
         if challenge.order_id != order_id:
-            raise ApiError("bad_request", 400, "Thử thách không thuộc đơn hàng này")
+            raise ApiError(
+                "invalid_request", 400, "Thử thách không thuộc đơn hàng này", {"field": "order_id"}
+            )
         if challenge.used_at is not None:
-            raise ApiError("challenge_used", 409, "Thử thách đã được dùng. Hãy nhận thử thách mới")
+            raise ApiError("challenge_replayed", 409, "Thử thách đã được dùng. Hãy nhận thử thách mới")
         deadline = challenge.expires_at + timedelta(seconds=settings.upload_grace_seconds)
         if now > deadline:
             raise ApiError("challenge_expired", 410, "Thử thách đã hết hạn. Hãy nhận thử thách mới")

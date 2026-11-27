@@ -1,4 +1,9 @@
-"""Lỗi theo định dạng {"error", "message"} của docs/api-contract.md."""
+"""Lỗi theo docs/api-contract.md (v1.2).
+
+Định dạng: {"error": {"code", "message", "details", "request_id"}} và header X-Request-ID.
+"""
+
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -7,34 +12,61 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 class ApiError(Exception):
-    def __init__(self, error: str, status: int, message: str, headers: dict[str, str] | None = None):
+    def __init__(
+        self,
+        code: str,
+        status: int,
+        message: str,
+        details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ):
         super().__init__(message)
-        self.error = error
+        self.code = code
         self.status = status
         self.message = message
+        self.details = details
         self.headers = headers
 
 
-def _body(error: str, message: str) -> dict[str, str]:
-    return {"error": error, "message": message}
+def request_id_of(request: Request) -> str:
+    return getattr(request.state, "request_id", "")
+
+
+def error_response(
+    request: Request,
+    code: str,
+    status: int,
+    message: str,
+    details: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    request_id = request_id_of(request)
+    body = {"error": {"code": code, "message": message, "details": details, "request_id": request_id}}
+    all_headers = {"X-Request-ID": request_id, **(headers or {})}
+    return JSONResponse(body, status_code=status, headers=all_headers)
 
 
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
-    async def handle_api_error(_: Request, exc: ApiError) -> JSONResponse:
-        return JSONResponse(_body(exc.error, exc.message), status_code=exc.status, headers=exc.headers)
+    async def handle_api_error(request: Request, exc: ApiError) -> JSONResponse:
+        return error_response(request, exc.code, exc.status, exc.message, exc.details, exc.headers)
 
     @app.exception_handler(RequestValidationError)
-    async def handle_validation(_: Request, exc: RequestValidationError) -> JSONResponse:
-        fields = ", ".join(str(err["loc"][-1]) for err in exc.errors())
-        return JSONResponse(_body("bad_request", f"Thiếu hoặc sai dữ liệu: {fields}"), status_code=400)
+    async def handle_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+        fields = [str(err["loc"][-1]) for err in exc.errors()]
+        message = f"Thiếu hoặc sai dữ liệu: {', '.join(fields)}"
+        return error_response(request, "invalid_request", 400, message, {"fields": fields})
 
     @app.exception_handler(StarletteHTTPException)
-    async def handle_http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    async def handle_http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         if exc.status_code == 404:
-            return JSONResponse(_body("not_found", "Không tìm thấy địa chỉ này"), status_code=404)
-        return JSONResponse(_body("internal_error", str(exc.detail)), status_code=exc.status_code)
+            return error_response(
+                request, "not_found", 404, "Không tìm thấy địa chỉ này", {"resource": "route"}
+            )
+        if exc.status_code == 405:
+            return error_response(request, "invalid_request", 405, "Phương thức không được hỗ trợ")
+        return error_response(request, "internal_error", exc.status_code, "Máy chủ gặp lỗi. Thử lại sau")
 
     @app.exception_handler(Exception)
-    async def handle_unexpected(_: Request, __: Exception) -> JSONResponse:
-        return JSONResponse(_body("internal_error", "Máy chủ gặp lỗi. Thử lại sau"), status_code=500)
+    async def handle_unexpected(request: Request, _: Exception) -> JSONResponse:
+        return error_response(request, "internal_error", 500, "Máy chủ gặp lỗi. Thử lại sau")

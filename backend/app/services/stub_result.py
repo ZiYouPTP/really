@@ -1,9 +1,11 @@
 """Kết quả thẩm định giả cho BE-02. AI-02 thay bằng lời gọi mô hình thật."""
 
 import secrets
+from datetime import UTC, datetime
 
-from app.schemas import ClaimResult, Region, Signal
-from app.services.challenges import StoredChallenge
+from app.orders import DEMO_BUYER_ID, DEMO_BUYER_NAME
+from app.schemas import Claim, Evidence, Region, Signal
+from app.services.challenges import StoredChallenge, iso
 
 WEIGHTS = {
     "challenge": 40,
@@ -33,7 +35,7 @@ def weighted_score(signals: list[Signal]) -> int:
     return round(sum(signal.weight * signal.score for signal in signals) / total_weight)
 
 
-def stub_claim_result(challenge: StoredChallenge) -> ClaimResult:
+def stub_claim(challenge: StoredChallenge, description: str, captured_at: list[str]) -> Claim:
     free_object = challenge.order_id == "DH-FREE"
     scores = {
         "challenge": 92,
@@ -47,7 +49,7 @@ def stub_claim_result(challenge: StoredChallenge) -> ClaimResult:
             f'Bản stub: giả định thấy mã {challenge.code} và đúng yêu cầu "{challenge.gesture.lower()}"'
         ),
         "product_match": "Bản stub: giả định khớp ảnh gốc của shop",
-        "angle_consistency": "Bản stub: giả định hai ảnh cho thấy cùng một chỗ hỏng",
+        "angle_consistency": "Bản stub: giả định ba ảnh cho thấy cùng một chỗ hỏng",
         "damage_plausibility": "Bản stub: giả định vết hỏng hợp lý",
         "forensics": "Bản stub: chưa chạy pháp y ảnh",
     }
@@ -67,10 +69,11 @@ def stub_claim_result(challenge: StoredChallenge) -> ClaimResult:
             )
             continue
         score = scores[signal_id]
+        # Ảnh [2] là ảnh có mã viết tay theo góc yêu cầu.
         regions = (
-            [Region(image_index=0, x=0.1, y=0.6, w=0.3, h=0.2, note=f"Mã {challenge.code} trên giấy")]
+            [Region(image_index=2, x=0.1, y=0.6, w=0.3, h=0.2, note=f"Mã {challenge.code} trên giấy")]
             if signal_id == "challenge"
-            else None
+            else []
         )
         signals.append(
             Signal(
@@ -89,8 +92,22 @@ def stub_claim_result(challenge: StoredChallenge) -> ClaimResult:
         for signal in signals:
             signal.weight = round(signal.weight * 100 / remaining, 1)
 
-    return ClaimResult(
+    evidence = [
+        Evidence(
+            image_index=index, url=None, captured_at=captured_at[index] if index < len(captured_at) else None
+        )
+        for index in range(3)
+    ]
+
+    return Claim(
         claim_id=f"clm_{secrets.token_hex(4)}",
+        order_id=challenge.order_id,
+        buyer_id=DEMO_BUYER_ID,
+        buyer_name=DEMO_BUYER_NAME,
+        description=description,
+        status="pending_review",
+        source="live",
+        submitted_at=iso(datetime.now(UTC)),
         verdict="TRUSTED",
         score=weighted_score(signals),
         summary="Bản stub: chưa chạy AI, kết quả luôn là Đáng tin",
@@ -99,6 +116,7 @@ def stub_claim_result(challenge: StoredChallenge) -> ClaimResult:
         ),
         recommended_action="REFUND",
         suggested_reply="Chào bạn, shop đã nhận ảnh và sẽ phản hồi sớm.",
-        images=[],
         signals=signals,
+        evidence=evidence,
+        seller_decision="pending",
     )
