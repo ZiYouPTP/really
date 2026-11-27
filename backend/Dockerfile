@@ -5,8 +5,10 @@ FROM public.ecr.aws/docker/library/python:3.12-slim
 
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt/extensions/lambda-adapter
 
+# Kiểm tra sẵn sàng bằng TCP (cổng đã mở), không dùng /api/v1/health vì endpoint đó trả 503
+# khi DB lỗi và sẽ làm Lambda không khởi động được.
 ENV PORT=8080 \
-    AWS_LWA_READINESS_CHECK_PATH=/api/v1/health \
+    AWS_LWA_READINESS_CHECK_PROTOCOL=tcp \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 

@@ -14,7 +14,7 @@ SellerDecision = Literal["pending", "approved", "rejected", "retake_requested"]
 
 
 class Health(BaseModel):
-    status: Literal["ok"]
+    status: Literal["ok", "error"]
     version: str
     db: Literal["ok", "error", "skipped"]
 

@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -22,7 +23,9 @@ class Settings(BaseSettings):
     demo_seller_password: str = ""
     demo_admin_password: str = ""
 
-    # Dùng từ BE-03 trở đi.
+    # Nơi lưu dữ liệu: "supabase" (mặc định, dùng cho Lambda) hoặc "memory" (chạy thử không có DB,
+    # dữ liệu mất khi tắt; không dùng trên Lambda vì nhiều bản chạy không chia sẻ bộ nhớ).
+    store_backend: Literal["supabase", "memory"] = "supabase"
     supabase_url: str = ""
     supabase_service_key: str = ""
 

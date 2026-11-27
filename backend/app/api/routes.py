@@ -1,33 +1,42 @@
 """Endpoint theo docs/api-contract.md (v1.2). Tiền tố /api/v1 gắn ở app/main.py.
 
-BE-02 mới có /health, /challenge, /verify-claim và chưa kiểm tra đăng nhập.
+Hiện có /health, /challenge, /verify-claim và chưa kiểm tra đăng nhập.
 Xác thực, đơn hàng, khiếu nại, demo và đánh giá làm ở các việc BE tiếp theo.
 """
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
 from app.schemas import Challenge, ChallengeRequest, Claim, Health
-from app.services.challenges import challenge_store, iso
+from app.services.challenges import consume_challenge, create_challenge, iso
 from app.services.images import read_claim_images
 from app.services.stub_result import stub_claim
+from app.storage import Store, get_store
+from app.storage.base import StoreUnavailableError
 
 router = APIRouter()
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+StoreDep = Annotated[Store, Depends(get_store)]
 
 
-@router.get("/health", response_model=Health)
-def health(settings: SettingsDep) -> Health:
-    # BE-03 thêm truy vấn DB; trước đó trả "skipped".
-    return Health(status="ok", version=settings.app_version, db="skipped")
+@router.get("/health", response_model=Health, responses={503: {"model": Health}})
+def health(settings: SettingsDep, store: StoreDep) -> Health | JSONResponse:
+    try:
+        store.ping()
+    except StoreUnavailableError:
+        body = Health(status="error", version=settings.app_version, db="error")
+        return JSONResponse(body.model_dump(), status_code=503)
+    return Health(status="ok", version=settings.app_version, db="ok")
 
 
 @router.post("/challenge", response_model=Challenge, status_code=201)
-def create_challenge(body: ChallengeRequest, settings: SettingsDep) -> Challenge:
-    stored = challenge_store.create(body.order_id, settings)
+def create_challenge_route(body: ChallengeRequest, settings: SettingsDep, store: StoreDep) -> Challenge:
+    stored = create_challenge(body.order_id, store, settings)
     return Challenge(
         challenge_id=stored.challenge_id,
         code=stored.code,
@@ -40,6 +49,7 @@ def create_challenge(body: ChallengeRequest, settings: SettingsDep) -> Challenge
 @router.post("/verify-claim", response_model=Claim)
 async def verify_claim(
     settings: SettingsDep,
+    store: StoreDep,
     challenge_id: Annotated[str, Form()],
     order_id: Annotated[str, Form()],
     images: Annotated[list[UploadFile], File()],
@@ -48,5 +58,6 @@ async def verify_claim(
 ) -> Claim:
     # Kiểm tra ảnh trước để ảnh sai không làm mất thử thách.
     await read_claim_images(images)
-    stored = challenge_store.consume(challenge_id, order_id, settings)
+    # Thư viện supabase gọi mạng đồng bộ, nên chạy trong threadpool để không chặn event loop.
+    stored = await run_in_threadpool(consume_challenge, challenge_id, order_id, store, settings)
     return stub_claim(stored, description, captured_at or [])

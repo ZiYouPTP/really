@@ -10,6 +10,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.storage.base import StoreUnavailableError
+
 
 class ApiError(Exception):
     def __init__(
@@ -66,6 +68,12 @@ def register_error_handlers(app: FastAPI) -> None:
         if exc.status_code == 405:
             return error_response(request, "invalid_request", 405, "Phương thức không được hỗ trợ")
         return error_response(request, "internal_error", exc.status_code, "Máy chủ gặp lỗi. Thử lại sau")
+
+    @app.exception_handler(StoreUnavailableError)
+    async def handle_store_unavailable(request: Request, _: StoreUnavailableError) -> JSONResponse:
+        return error_response(
+            request, "internal_error", 500, "Hệ thống lưu trữ tạm thời không khả dụng. Thử lại sau"
+        )
 
     @app.exception_handler(Exception)
     async def handle_unexpected(request: Request, _: Exception) -> JSONResponse:

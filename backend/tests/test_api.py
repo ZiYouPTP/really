@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.challenges import challenge_store
+from app.storage import MemoryStore, get_store
 
 API = "/api/v1"
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 1000
@@ -14,8 +14,16 @@ SIGNAL_ORDER = ["challenge", "product_match", "angle_consistency", "damage_plaus
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(app)
+def store() -> MemoryStore:
+    return MemoryStore.with_demo_orders()
+
+
+@pytest.fixture
+def client(store: MemoryStore):
+    # Không gọi Supabase thật: thay Store bằng bản trong bộ nhớ cho từng test.
+    app.dependency_overrides[get_store] = lambda: store
+    yield TestClient(app)
+    app.dependency_overrides.clear()
 
 
 def new_challenge(client: TestClient, order_id: str = "DH-240117") -> dict:
@@ -119,15 +127,15 @@ def test_challenge_replayed(client: TestClient) -> None:
     assert_error(submit(client, challenge), 409, "challenge_replayed")
 
 
-def test_challenge_expired(client: TestClient) -> None:
+def test_challenge_expired(client: TestClient, store: MemoryStore) -> None:
     challenge = new_challenge(client)
-    challenge_store._items[challenge["challenge_id"]].expires_at = datetime.now(UTC) - timedelta(seconds=16)
+    store.challenges[challenge["challenge_id"]].expires_at = datetime.now(UTC) - timedelta(seconds=16)
     assert_error(submit(client, challenge), 410, "challenge_expired")
 
 
-def test_upload_grace_period(client: TestClient) -> None:
+def test_upload_grace_period(client: TestClient, store: MemoryStore) -> None:
     challenge = new_challenge(client)
-    challenge_store._items[challenge["challenge_id"]].expires_at = datetime.now(UTC) - timedelta(seconds=10)
+    store.challenges[challenge["challenge_id"]].expires_at = datetime.now(UTC) - timedelta(seconds=10)
     assert submit(client, challenge).status_code == 200
 
 
