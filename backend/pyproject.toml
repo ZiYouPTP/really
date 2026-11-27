@@ -1,0 +1,16 @@
+[project]
+name = "that-khong-backend"
+version = "1.1.0"
+description = "Backend FastAPI cho Thật Không?"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
