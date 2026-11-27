@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,6 +36,23 @@ class Settings(BaseSettings):
 
     challenge_ttl_seconds: int = 120
     upload_grace_seconds: int = 15
+
+    @field_validator("supabase_url", "supabase_service_key")
+    @classmethod
+    def _strip(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("supabase_url")
+    @classmethod
+    def _base_supabase_url(cls, value: str) -> str:
+        """Thư viện supabase cần URL gốc https://<ref>.supabase.co.
+
+        Người dùng hay chép nhầm URL REST (…/rest/v1/) từ trang API của Supabase, nên bỏ phần đuôi đó.
+        """
+        value = value.rstrip("/")
+        if value.endswith("/rest/v1"):
+            value = value[: -len("/rest/v1")]
+        return value
 
     @property
     def cors_origin_list(self) -> list[str]:

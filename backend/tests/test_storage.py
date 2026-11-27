@@ -125,3 +125,18 @@ def test_challenge_requires_refundable_order(
         create_challenge("DH-240117", store, get_settings())
     assert exc.value.code == "invalid_state_transition"
     assert exc.value.status == 409
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://abcdefghijklmnop.supabase.co",
+        "https://abcdefghijklmnop.supabase.co/",
+        "https://abcdefghijklmnop.supabase.co/rest/v1/",
+        " https://abcdefghijklmnop.supabase.co/rest/v1 ",
+    ],
+)
+def test_supabase_url_is_normalized(raw: str) -> None:
+    from app.config import Settings
+
+    assert Settings(supabase_url=raw).supabase_url == "https://abcdefghijklmnop.supabase.co"
