@@ -20,11 +20,6 @@ JPEG = b"\xff\xd8\xff\xe0" + b"0" * 1000
 THREE_IMAGES = [("images", (f"{i}.jpg", JPEG, "image/jpeg")) for i in range(3)]
 
 
-@pytest.fixture
-def store() -> MemoryStore:
-    return MemoryStore.with_demo_orders()
-
-
 def test_concurrent_consume_only_one_wins(store: MemoryStore) -> None:
     settings = get_settings()
     challenge = create_challenge("DH-240117", store, settings)
@@ -53,60 +48,43 @@ def test_mark_used_is_atomic_even_after_checks_pass(store: MemoryStore) -> None:
     assert store.mark_challenge_used(challenge.challenge_id, "DH-240093", now) is False
 
 
-def test_concurrent_verify_requests_over_http(store: MemoryStore) -> None:
-    app.dependency_overrides[get_store] = lambda: store
-    try:
-        client = TestClient(app)
-        challenge = client.post(f"{API}/challenge", json={"order_id": "DH-240117"}).json()
+def test_concurrent_verify_requests_over_http(client: TestClient) -> None:
+    challenge = client.post(f"{API}/challenge", json={"order_id": "DH-240117"}).json()
 
-        def submit() -> int:
-            return client.post(
-                f"{API}/verify-claim",
-                data={"challenge_id": challenge["challenge_id"], "order_id": "DH-240117"},
-                files=THREE_IMAGES,
-            ).status_code
+    def submit() -> int:
+        return client.post(
+            f"{API}/verify-claim",
+            data={"challenge_id": challenge["challenge_id"], "order_id": "DH-240117"},
+            files=THREE_IMAGES,
+        ).status_code
 
-        with ThreadPoolExecutor(max_workers=5) as pool:
-            codes = list(pool.map(lambda _: submit(), range(5)))
-    finally:
-        app.dependency_overrides.clear()
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        codes = list(pool.map(lambda _: submit(), range(5)))
 
     assert codes.count(200) == 1
     assert codes.count(409) == 4
 
 
-def test_health_reports_db_error(store: MemoryStore) -> None:
+def test_health_reports_db_error(anon_client: TestClient, store: MemoryStore) -> None:
     store.healthy = False
-    app.dependency_overrides[get_store] = lambda: store
-    try:
-        res = TestClient(app).get(f"{API}/health")
-    finally:
-        app.dependency_overrides.clear()
+    res = anon_client.get(f"{API}/health")
     assert res.status_code == 503
     assert res.json() == {"status": "error", "version": get_settings().app_version, "db": "error"}
 
 
-def test_health_ok_when_db_reachable(store: MemoryStore) -> None:
-    app.dependency_overrides[get_store] = lambda: store
-    try:
-        res = TestClient(app).get(f"{API}/health")
-    finally:
-        app.dependency_overrides.clear()
+def test_health_ok_when_db_reachable(anon_client: TestClient) -> None:
+    res = anon_client.get(f"{API}/health")
     assert res.status_code == 200
     assert res.json()["db"] == "ok"
 
 
-def test_supabase_store_without_config_is_unavailable() -> None:
+def test_supabase_store_without_config_is_unavailable(client: TestClient) -> None:
     supabase = SupabaseStore("", "")
     with pytest.raises(StoreUnavailableError):
         supabase.ping()
     app.dependency_overrides[get_store] = lambda: supabase
-    try:
-        client = TestClient(app)
-        assert client.get(f"{API}/health").status_code == 503
-        res = client.post(f"{API}/challenge", json={"order_id": "DH-240117"})
-    finally:
-        app.dependency_overrides.clear()
+    assert client.get(f"{API}/health").status_code == 503
+    res = client.post(f"{API}/challenge", json={"order_id": "DH-240117"})
     assert res.status_code == 500
     assert res.json()["error"]["code"] == "internal_error"
 

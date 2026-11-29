@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
 
@@ -8,6 +8,35 @@ class OrderRecord:
     id: str
     status: str
     return_deadline: datetime | None
+    buyer_id: str = "usr_buyer_1"
+    seller_id: str = "usr_seller_1"
+    product: str = ""
+    description: str | None = None
+    variant: str | None = None
+    quantity: int = 1
+    price: int = 0
+    shipping_fee: int = 0
+    total_price: int = 0
+    shop: str = ""
+    shop_badge: str | None = None
+    buyer_name: str | None = None
+    category: str = "cup"
+    image_urls: list[str] = field(default_factory=list)
+    ordered_at: datetime | None = None
+    delivered_at: datetime | None = None
+    return_issues: list[str] = field(default_factory=list)
+
+
+@dataclass
+class OrderQuery:
+    """Bộ lọc đã được giới hạn theo vai ở tầng service; store chỉ áp dụng."""
+
+    buyer_id: str | None = None
+    seller_id: str | None = None
+    status: str | None = None
+    q: str | None = None
+    offset: int = 0
+    limit: int = 20
 
 
 @dataclass
@@ -32,6 +61,9 @@ class Store(Protocol):
         """Truy vấn nhẹ để kiểm tra DB; ném StoreUnavailableError nếu lỗi."""
 
     def get_order(self, order_id: str) -> OrderRecord | None: ...
+
+    def list_orders(self, query: OrderQuery) -> tuple[list[OrderRecord], int]:
+        """Trả (đơn của trang hiện tại, tổng số đơn khớp bộ lọc), mới đặt trước."""
 
     def delete_unused_challenges(self, order_id: str) -> None:
         """Vô hiệu thử thách cũ chưa dùng của cùng đơn."""

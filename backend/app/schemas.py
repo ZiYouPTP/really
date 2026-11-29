@@ -13,10 +13,68 @@ ClaimSource = Literal["live", "demo", "eval"]
 SellerDecision = Literal["pending", "approved", "rejected", "retake_requested"]
 
 
+OrderStatus = Literal["pending", "shipping", "delivered", "return_review", "refunded", "cancelled"]
+OrderCategory = Literal["cup", "pants", "shirt", "powerbank", "flower", "headphones"]
+Role = Literal["buyer", "seller", "admin"]
+
+
 class Health(BaseModel):
     status: Literal["ok", "error"]
     version: str
     db: Literal["ok", "error", "skipped"]
+
+
+class User(BaseModel):
+    id: str
+    email: str
+    name: str
+    role: Role
+    shop_name: str | None
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class LoginResponse(BaseModel):
+    user: User
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_at: str
+
+
+class Order(BaseModel):
+    id: str
+    product: str
+    description: str | None
+    variant: str | None
+    quantity: int
+    price: int
+    shipping_fee: int
+    total_price: int
+    shop: str
+    shop_badge: Literal["Mall", "Star Shop"] | None
+    seller_id: str
+    buyer_id: str
+    buyer_name: str | None
+    status: OrderStatus
+    category: OrderCategory
+    image_url: str | None
+    image_urls: list[str]
+    ordered_at: str | None
+    delivered_at: str | None
+    return_deadline: str | None
+    return_issues: list[str]
+    can_refund: bool
+
+
+class OrderPage(BaseModel):
+    items: list[Order]
+    total: int
+    page: int
+    page_size: int
+    has_more: bool
 
 
 class ChallengeRequest(BaseModel):

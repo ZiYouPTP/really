@@ -37,12 +37,19 @@ def can_refund(status: str, return_deadline: datetime | None, now: datetime) -> 
 
 
 def create_challenge(
-    order_id: str, store: Store, settings: Settings, now: datetime | None = None
+    order_id: str,
+    store: Store,
+    settings: Settings,
+    now: datetime | None = None,
+    buyer_id: str | None = None,
 ) -> ChallengeRecord:
+    """buyer_id: người mua đang đăng nhập; đơn phải thuộc người này (v1.2)."""
     now = now or datetime.now(UTC)
     order = store.get_order(order_id)
     if order is None:
         raise ApiError("not_found", 404, "Không tìm thấy đơn hàng này", {"resource": "order"})
+    if buyer_id is not None and order.buyer_id != buyer_id:
+        raise ApiError("forbidden", 403, "Đơn hàng này không thuộc tài khoản của bạn")
     if not can_refund(order.status, order.return_deadline, now):
         raise ApiError(
             "invalid_state_transition",
@@ -60,13 +67,19 @@ def create_challenge(
         angle=secrets.choice(ANGLES),
         issued_at=now,
         expires_at=now + timedelta(seconds=settings.challenge_ttl_seconds),
+        user_id=buyer_id,
     )
     store.insert_challenge(challenge)
     return challenge
 
 
 def consume_challenge(
-    challenge_id: str, order_id: str, store: Store, settings: Settings, now: datetime | None = None
+    challenge_id: str,
+    order_id: str,
+    store: Store,
+    settings: Settings,
+    now: datetime | None = None,
+    buyer_id: str | None = None,
 ) -> ChallengeRecord:
     """Kiểm tra thử thách còn dùng được rồi đánh dấu đã dùng (nguyên tử)."""
     now = now or datetime.now(UTC)
@@ -75,6 +88,8 @@ def consume_challenge(
         raise ApiError(
             "not_found", 404, "Không tìm thấy thử thách. Hãy nhận thử thách mới", {"resource": "challenge"}
         )
+    if buyer_id is not None and challenge.user_id not in (None, buyer_id):
+        raise ApiError("forbidden", 403, "Thử thách này không thuộc tài khoản của bạn")
     if challenge.order_id != order_id:
         raise ApiError("invalid_request", 400, "Thử thách không thuộc đơn hàng này", {"field": "order_id"})
     if challenge.used_at is not None:

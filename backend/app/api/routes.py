@@ -1,7 +1,7 @@
-"""Endpoint theo docs/api-contract.md (v1.2). Tiền tố /api/v1 gắn ở app/main.py.
+"""Endpoint thẩm định theo docs/api-contract.md (v1.2). Tiền tố /api/v1 gắn ở app/main.py.
 
-Hiện có /health, /challenge, /verify-claim và chưa kiểm tra đăng nhập.
-Xác thực, đơn hàng, khiếu nại, demo và đánh giá làm ở các việc BE tiếp theo.
+/challenge và /verify-claim chỉ cho người mua đã đăng nhập, trên đơn của chính mình.
+Khiếu nại, demo và đánh giá làm ở các việc BE tiếp theo.
 """
 
 from typing import Annotated
@@ -10,6 +10,8 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
+from app.auth.deps import require_roles
+from app.auth.users import DemoUser
 from app.config import Settings, get_settings
 from app.schemas import Challenge, ChallengeRequest, Claim, Health
 from app.services.challenges import consume_challenge, create_challenge, iso
@@ -22,6 +24,7 @@ router = APIRouter()
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 StoreDep = Annotated[Store, Depends(get_store)]
+BuyerDep = Annotated[DemoUser, Depends(require_roles("buyer"))]
 
 
 @router.get("/health", response_model=Health, responses={503: {"model": Health}})
@@ -35,8 +38,10 @@ def health(settings: SettingsDep, store: StoreDep) -> Health | JSONResponse:
 
 
 @router.post("/challenge", response_model=Challenge, status_code=201)
-def create_challenge_route(body: ChallengeRequest, settings: SettingsDep, store: StoreDep) -> Challenge:
-    stored = create_challenge(body.order_id, store, settings)
+def create_challenge_route(
+    body: ChallengeRequest, settings: SettingsDep, store: StoreDep, user: BuyerDep
+) -> Challenge:
+    stored = create_challenge(body.order_id, store, settings, buyer_id=user.id)
     return Challenge(
         challenge_id=stored.challenge_id,
         code=stored.code,
@@ -50,6 +55,7 @@ def create_challenge_route(body: ChallengeRequest, settings: SettingsDep, store:
 async def verify_claim(
     settings: SettingsDep,
     store: StoreDep,
+    user: BuyerDep,
     challenge_id: Annotated[str, Form()],
     order_id: Annotated[str, Form()],
     images: Annotated[list[UploadFile], File()],
@@ -59,5 +65,7 @@ async def verify_claim(
     # Kiểm tra ảnh trước để ảnh sai không làm mất thử thách.
     await read_claim_images(images)
     # Thư viện supabase gọi mạng đồng bộ, nên chạy trong threadpool để không chặn event loop.
-    stored = await run_in_threadpool(consume_challenge, challenge_id, order_id, store, settings)
+    stored = await run_in_threadpool(
+        lambda: consume_challenge(challenge_id, order_id, store, settings, buyer_id=user.id)
+    )
     return stub_claim(stored, description, captured_at or [])

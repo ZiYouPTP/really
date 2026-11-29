@@ -2,15 +2,18 @@
 
 FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy trên AWS Lambda ở `ap-southeast-1` qua Lambda Web Adapter. Mọi đường dẫn có tiền tố `/api/v1`. Dữ liệu nằm ở Supabase (Postgres + Storage).
 
-## Trạng thái (BE-04)
+## Trạng thái (BE-09)
 
 | Endpoint | Trạng thái |
 | --- | --- |
 | `GET /api/v1/health` | Truy vấn DB thật: `db` là `ok`, hoặc trả 503 với `db: "error"` |
-| `POST /api/v1/challenge` | Lưu ở bảng `challenges` (trả 201); kiểm tra đơn tồn tại và còn trong hạn khiếu nại; vô hiệu thử thách cũ chưa dùng của cùng đơn |
+| `POST /api/v1/auth/login`, `GET /api/v1/auth/me` | 3 tài khoản demo, token JWT HS256 hạn 12 giờ; sai mật khẩu trả 401 `invalid_credentials`; quá 10 lần trong 15 phút từ một IP trả 429 `rate_limited` |
+| `GET /api/v1/orders`, `GET /api/v1/orders/{id}` | Lọc theo vai: người mua thấy đơn của mình, người bán thấy đơn của shop mình, admin thấy tất cả và lọc được `buyer_id`, `seller_id`. Hỗ trợ `status`, `q` (mã đơn, sản phẩm, shop, phân loại), `page`, `page_size` ≤ 50. `image_url` còn `null` vì chưa có ảnh sản phẩm |
+| `POST /api/v1/challenge` | Chỉ người mua, chỉ đơn của chính họ. Lưu ở bảng `challenges` (trả 201); kiểm tra đơn tồn tại và còn trong hạn khiếu nại; vô hiệu thử thách cũ chưa dùng của cùng đơn |
 | `POST /api/v1/verify-claim` | Kiểm tra đúng 3 ảnh; đánh dấu thử thách đã dùng một cách nguyên tử trong DB. Kết quả thẩm định vẫn là **bản stub** (luôn TRUSTED, `evidence[].url` là `null`, chưa lưu khiếu nại); AI-02 và BE-05 thay bằng bản thật |
 | Định dạng lỗi | Theo v1.2: `{"error": {"code", "message", "details", "request_id"}}` + header `X-Request-ID` |
-| Đăng nhập, đơn hàng, khiếu nại, demo, đánh giá | **Chưa có**. Hiện chưa kiểm tra token: mọi request đều được nhận |
+| `POST /api/v1/verify-claim` (quyền) | Chỉ người mua đã tạo thử thách |
+| Tạo đơn, khiếu nại, quyết định người bán, demo, đánh giá | **Chưa có** |
 
 ## Tạo CSDL trên Supabase (chạy một lần)
 
@@ -38,7 +41,7 @@ copy .env.example .env
 .venv\Scripts\uvicorn app.main:app --reload --port 8000
 ```
 
-Điền `SUPABASE_URL` và `SUPABASE_SERVICE_KEY` (Project Settings → API, khóa `service_role`) vào `.env`. Chưa có Supabase thì đặt `STORE_BACKEND=memory` để chạy thử với dữ liệu trong bộ nhớ (mất khi tắt server).
+Điền `SUPABASE_URL` và `SUPABASE_SERVICE_KEY` (Project Settings → API, khóa `service_role`) vào `.env`. Để đăng nhập được, điền thêm `TOKEN_SECRET` (tối thiểu 32 ký tự) và mật khẩu 3 tài khoản demo; gửi mật khẩu cho A và C qua kênh riêng, không ghi vào repo. Chưa có Supabase thì đặt `STORE_BACKEND=memory` để chạy thử với dữ liệu trong bộ nhớ (mất khi tắt server).
 
 Mở http://localhost:8000/api/v1/docs để thử API. Frontend trỏ vào backend này bằng `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1` trong `frontend/.env.local`.
 
@@ -50,7 +53,7 @@ Mở http://localhost:8000/api/v1/docs để thử API. Frontend trỏ vào back
 .venv\Scripts\python -m pytest
 ```
 
-Test không gọi Supabase thật: `tests/` thay Store bằng `MemoryStore` qua `app.dependency_overrides`.
+Test không gọi Supabase thật: `tests/conftest.py` thay Store bằng `MemoryStore` và Settings bằng bản test qua `app.dependency_overrides`. Fixture `client` đã đăng nhập người mua; `anon_client` chưa đăng nhập; `auth("seller")` trả header cho vai khác.
 
 ## Docker
 
@@ -75,7 +78,11 @@ Xem [`.env.example`](.env.example). Không commit `.env` hay giá trị khóa th
 | `app/config.py` | Đọc biến môi trường |
 | `app/errors.py` | `ApiError` và định dạng lỗi v1.2 |
 | `app/schemas.py` | Kiểu dữ liệu theo thỏa thuận API |
-| `app/api/routes.py` | Các endpoint |
+| `app/api/routes.py` | Health, thử thách, thẩm định |
+| `app/api/accounts.py` | Đăng nhập, đơn hàng |
+| `app/auth/` | Tài khoản demo, token, kiểm tra vai |
+| `app/rate_limit.py` | Giới hạn số lần đăng nhập theo IP |
+| `app/services/orders.py` | Lọc đơn theo vai, phân trang |
 | `app/storage/` | `Store` (giao diện), `SupabaseStore` (thật), `MemoryStore` (test, chạy thử) |
 | `app/services/challenges.py` | Tạo và dùng thử thách (hạn 120 giây + 15 giây trễ tải, dùng một lần) |
 | `app/services/images.py` | Kiểm tra số lượng, định dạng, dung lượng ảnh |

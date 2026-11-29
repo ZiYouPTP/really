@@ -1,29 +1,17 @@
+"""Test thử thách và thẩm định. Fixture `client` (đã đăng nhập người mua) nằm ở conftest.py."""
+
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.storage import MemoryStore, get_store
+from app.storage import MemoryStore
 
 API = "/api/v1"
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 1000
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 1000
 THREE_IMAGES = [("1.jpg", JPEG, "image/jpeg"), ("2.png", PNG, "image/png"), ("3.jpg", JPEG, "image/jpeg")]
 SIGNAL_ORDER = ["challenge", "product_match", "angle_consistency", "damage_plausibility", "forensics"]
-
-
-@pytest.fixture
-def store() -> MemoryStore:
-    return MemoryStore.with_demo_orders()
-
-
-@pytest.fixture
-def client(store: MemoryStore):
-    # Không gọi Supabase thật: thay Store bằng bản trong bộ nhớ cho từng test.
-    app.dependency_overrides[get_store] = lambda: store
-    yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 def new_challenge(client: TestClient, order_id: str = "DH-240117") -> dict:

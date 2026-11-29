@@ -20,6 +20,7 @@ class Settings(BaseSettings):
 
     # Đăng nhập demo (việc xác thực sau BE-02): khóa ký token và mật khẩu 3 tài khoản demo.
     token_secret: str = ""
+    token_ttl_hours: int = 12
     demo_buyer_password: str = ""
     demo_seller_password: str = ""
     demo_admin_password: str = ""
