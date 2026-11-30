@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     # Dùng từ AI-01 trở đi.
     bedrock_region: str = "ap-southeast-1"
     bedrock_model_id: str = "apac.amazon.nova-lite-v1:0"
+    # Hợp đồng v1.2: mô hình quá 8 giây thì trả verification_unavailable (thử lại 1 lần nếu lỗi tạm thời).
+    bedrock_timeout_seconds: float = 8.0
 
     challenge_ttl_seconds: int = 120
     upload_grace_seconds: int = 15
