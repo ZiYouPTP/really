@@ -1,0 +1,14 @@
+{
+  "case_id": "fake-bake-ai",
+  "order_id": "DH-240088",
+  "product": "Hộp bánh trứng Tipo",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "challenge": null,
+  "description": "",
+  "source": [
+    "DATA-03/Gemini_Generated_Image_3kn3a93kn3a93kn3.png",
+    "DATA-03/Gemini_Generated_Image_z3670jz3670jz367.png"
+  ],
+  "note": "AI làm móp ảnh shop, không có thử thách"
+}

@@ -25,7 +25,7 @@ DEMO_USERS: tuple[DemoUser, ...] = (
         email="seller@really.vn",
         name="Người bán demo",
         role="seller",
-        shop_name="Gốm Lam Thủy",
+        shop_name="NVDIA SHOP",
     ),
     DemoUser(id="usr_admin_1", email="admin@really.vn", name="Admin demo", role="admin"),
 )

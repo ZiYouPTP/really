@@ -1,0 +1,18 @@
+{
+  "case_id": "real-flower02-812",
+  "order_id": "DH-240064",
+  "product": "Hoa bằng lăng tím",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "812",
+    "gesture": "Nắm tay",
+    "angle": "Chụp từ trên xuống"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/68726bfa1d739d2dc46211.jpg",
+    "DATA-02/db03b26cc4e544bb1df412.jpg"
+  ],
+  "note": ""
+}

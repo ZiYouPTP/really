@@ -1,0 +1,18 @@
+{
+  "case_id": "real-flower02-274",
+  "order_id": "DH-240064",
+  "product": "Hoa bằng lăng tím",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "274",
+    "gesture": "Giơ ngón cái",
+    "angle": "Chụp từ trên xuống"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/2a08f9e08f690f37567810.jpg",
+    "DATA-02/87f048493ec0be9ee7d19.jpg"
+  ],
+  "note": ""
+}

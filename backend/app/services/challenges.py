@@ -11,16 +11,18 @@ from app.config import Settings
 from app.errors import ApiError
 from app.storage.base import ChallengeRecord, Store
 
+# Khớp với ảnh thật trong eval/cases (DATA-02): mỗi cử chỉ dễ nhận ra bằng một bàn tay.
 GESTURES = (
-    "Giơ 2 ngón tay cạnh sản phẩm",
-    "Chạm ngón trỏ vào chỗ hỏng",
-    "Đặt bàn tay mở bên trái sản phẩm",
+    "Giơ ngón cái",
+    "Làm dấu OK",
+    "Nắm tay",
+    "Giơ 2 ngón tay chữ V",
+    "Xòe bàn tay",
 )
 
 ANGLES = (
     "Chụp từ trên xuống",
-    "Chụp nghiêng từ bên phải",
-    "Chụp ngang tầm sản phẩm",
+    "Chụp nghiêng",
 )
 
 # Giữ tên cũ để các module khác không phải đổi.

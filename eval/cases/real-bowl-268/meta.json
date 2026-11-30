@@ -1,0 +1,18 @@
+{
+  "case_id": "real-bowl-268",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "268",
+    "gesture": "Giơ ngón cái",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_0970.HEIC",
+    "DATA-02/IMG_0971.HEIC"
+  ],
+  "note": ""
+}

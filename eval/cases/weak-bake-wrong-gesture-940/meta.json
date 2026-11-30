@@ -1,0 +1,18 @@
+{
+  "case_id": "weak-bake-wrong-gesture-940",
+  "order_id": "DH-240088",
+  "product": "Hộp bánh trứng Tipo",
+  "group": "missing",
+  "expected_verdict": "NEED_MORE_EVIDENCE",
+  "challenge": {
+    "code": "940",
+    "gesture": "Giơ 2 ngón tay chữ V",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_0999.HEIC",
+    "DATA-02/IMG_1001.HEIC"
+  ],
+  "note": "Ảnh [2] nắm tay thay vì chữ V: sai cử chỉ"
+}

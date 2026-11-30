@@ -1,0 +1,18 @@
+{
+  "case_id": "real-bowl-659",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "659",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_0986.HEIC",
+    "DATA-02/IMG_0988.HEIC"
+  ],
+  "note": ""
+}

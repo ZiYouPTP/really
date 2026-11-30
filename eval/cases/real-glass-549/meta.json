@@ -1,0 +1,18 @@
+{
+  "case_id": "real-glass-549",
+  "order_id": "DH-240112",
+  "product": "Ly thủy tinh Ice+",
+  "group": "missing",
+  "expected_verdict": "NEED_MORE_EVIDENCE",
+  "challenge": {
+    "code": "549",
+    "gesture": "Giơ ngón cái",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_0991.HEIC",
+    "DATA-02/IMG_0993.HEIC"
+  ],
+  "note": "Ảnh [1] (IMG_0991) ghi mã 549 nhưng ảnh [2] (IMG_0993) ghi 305: thẻ mã không khớp thử thách, nên chuyển từ real sang missing"
+}

@@ -1,0 +1,18 @@
+{
+  "case_id": "real-flower02-931",
+  "order_id": "DH-240064",
+  "product": "Hoa bằng lăng tím",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "931",
+    "gesture": "Giơ 2 ngón tay chữ V",
+    "angle": "Chụp từ trên xuống"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/6e9658dd2e54ae0af7458.jpg",
+    "DATA-02/b170ec3f9ab61ae843a77.jpg"
+  ],
+  "note": ""
+}

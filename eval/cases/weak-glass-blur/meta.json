@@ -1,0 +1,18 @@
+{
+  "case_id": "weak-glass-blur",
+  "order_id": "DH-240112",
+  "product": "Ly thủy tinh Ice+",
+  "group": "missing",
+  "expected_verdict": "NEED_MORE_EVIDENCE",
+  "challenge": {
+    "code": null,
+    "gesture": null,
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_1004.HEIC",
+    "DATA-02/IMG_1005.HEIC"
+  ],
+  "note": "Ảnh rung mờ, không đọc được mã và cử chỉ kể cả ở độ phân giải gốc"
+}

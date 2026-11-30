@@ -1,0 +1,18 @@
+{
+  "case_id": "weak-bowl-blur-158",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "missing",
+  "expected_verdict": "NEED_MORE_EVIDENCE",
+  "challenge": {
+    "code": "158",
+    "gesture": "Nắm tay",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_1006.HEIC",
+    "DATA-02/IMG_1007.HEIC"
+  ],
+  "note": "Ảnh rung mờ"
+}

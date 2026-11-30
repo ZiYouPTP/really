@@ -57,7 +57,7 @@ def test_login_returns_token_and_user(anon_client: TestClient, role: str) -> Non
 
 def test_seller_has_shop_name(anon_client: TestClient) -> None:
     body = login(anon_client, EMAILS["seller"], PASSWORDS["seller"]).json()
-    assert body["user"]["shop_name"] == "Gốm Lam Thủy"
+    assert body["user"]["shop_name"] == "NVDIA SHOP"
 
 
 def test_login_email_is_case_insensitive(anon_client: TestClient) -> None:
@@ -215,9 +215,9 @@ def test_admin_sees_all_and_filters(anon_client: TestClient, other_orders: Memor
     ("q", "expected"),
     [
         ("dh-240117", ["DH-240117"]),
-        ("cốc sứ", ["DH-240117"]),
-        ("beston", ["DH-240064"]),
-        ("size 30", ["DH-240112"]),
+        ("bát sứ", ["DH-240117"]),
+        ("TIPO", ["DH-240088"]),
+        ("size l", ["DH-240093"]),
         ("không có đơn nào", []),
     ],
 )

@@ -1,0 +1,18 @@
+{
+  "case_id": "real-bowl-803",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "803",
+    "gesture": "Làm dấu OK",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_0974.HEIC",
+    "DATA-02/IMG_0975.HEIC"
+  ],
+  "note": ""
+}

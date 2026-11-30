@@ -5,23 +5,23 @@ from datetime import UTC, datetime, timedelta
 
 from app.storage.base import ChallengeRecord, OrderQuery, OrderRecord, StoreUnavailableError
 
-# Cùng dữ liệu với phần seed của migrations/001_init.sql:
+# Cùng dữ liệu với migrations/001_init.sql sau khi chạy 002_san_pham_that.sql:
 # (mã, sản phẩm, phân loại, giá, phí ship, shop, nhãn shop, danh mục, đặt cách đây n ngày, lỗi hoàn)
 DEMO_ORDER_SEED = (
-    ("DH-240093", "Áo sơ mi linen tay dài cổ đứng", "Trắng ngà, Size M", 289000, 15000,
-     "Gốm Lam Thủy", "Star Shop", "shirt", 9, ["Rách, lỗi may", "Sai kích thước / mẫu", "Sai màu", "Bẩn, ố vải"]),
-    ("DH-240112", "Quần Jean Ống Suông Xám Bạc Form Rộng", "Xám Bạc - Premium, Size 30", 205000, 0,
-     "Gốm Lam Thủy", "Star Shop", "pants", 8, ["Rách, lỗi may", "Sai kích thước / mẫu", "Sai màu", "Bẩn, ố vải"]),
-    ("DH-240117", "Cốc sứ men lam thủ công 350 ml", "Màu lam ngọc, có quai", 129000, 0,
-     "Gốm Lam Thủy", "Star Shop", "cup", 7, ["Vỡ, mẻ", "Nứt men", "Sai màu", "Thiếu phụ kiện"]),
-    ("DH-240088", "Tai nghe chụp tai không dây chống ồn ANC", "Đen nhám, bản kèm hộp cứng", 690000, 0,
-     "Gốm Lam Thủy", "Mall", "headphones", 4, ["Lỗi kết nối / âm thanh", "Trầy xước, móp", "Thiếu phụ kiện", "Sai màu"]),
-    ("DH-240081", "Bó hồng đỏ 20 bông gói giấy kraft", "Giao hỏa tốc trong ngày", 450000, 0,
-     "Gốm Lam Thủy", None, "flower", 3, ["Héo, hỏng", "Dập cánh", "Thiếu số lượng", "Sai mẫu bó"]),
-    ("DH-240064", "Pin sạc dự phòng 20000mAh sạc nhanh PD 22.5W", "Xanh dương nhạt, kèm cáp C", 409000, 0,
-     "BESTON BATTERY", "Mall", "powerbank", 6, ["Không lên nguồn", "Trầy xước, móp", "Thiếu phụ kiện", "Sai mẫu"]),
+    ("DH-240093", "Áo ba lỗ nam cotton gân", "Trắng, Size L", 59000, 15000,
+     "NVDIA SHOP", "Star Shop", "shirt", 9, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Khác"]),
+    ("DH-240112", "Ly thủy tinh Ice+ 250 ml", "Trong suốt, in chữ", 25000, 15000,
+     "NVDIA SHOP", "Star Shop", "cup", 8, ["Vỡ, mẻ", "Nứt", "Bong chữ in", "Khác"]),
+    ("DH-240117", "Bát sứ trắng trơn 11,5 cm", "Trắng, 1 cái", 35000, 15000,
+     "NVDIA SHOP", "Star Shop", "cup", 7, ["Vỡ, mẻ", "Nứt", "Trầy men", "Khác"]),
+    ("DH-240088", "Hộp bánh trứng Tipo 39 g", "Hộp 39 g", 12000, 15000,
+     "NVDIA SHOP", "Star Shop", "cup", 4, ["Móp, rách hộp", "Bánh vỡ vụn", "Hết hạn sử dụng", "Khác"]),
+    ("DH-240081", "Bó hoa mẫu đơn đỏ", "Đỏ, 1 bó", 45000, 0,
+     "NVDIA SHOP", "Star Shop", "flower", 3, ["Héo, úa", "Dập cánh", "Gãy cành", "Khác"]),
+    ("DH-240064", "Cành hoa bằng lăng tím", "Tím, 1 cành", 30000, 0,
+     "NVDIA SHOP", "Star Shop", "flower", 6, ["Héo, úa", "Rụng hoa", "Gãy cành", "Khác"]),
     ("DH-FREE", "Đồ vật bất kỳ", "Chế độ thử cho giám khảo", 0, 0,
-     "Thật Không? Demo", None, "cup", 0, ["Vỡ, mẻ", "Trầy xước, móp"]),
+     "Thật Không? Demo", None, "cup", 0, ["Hỏng, vỡ", "Trầy xước", "Khác"]),
 )  # fmt: skip
 
 

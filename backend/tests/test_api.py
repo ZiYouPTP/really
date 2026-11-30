@@ -27,7 +27,7 @@ def submit(client: TestClient, challenge: dict, images: list[tuple[str, bytes, s
         data={
             "challenge_id": challenge["challenge_id"],
             "order_id": challenge.get("order_id", "DH-240117"),
-            "description": "Miệng cốc bị mẻ",
+            "description": "Miệng bát bị mẻ",
             "captured_at": ["2026-11-27T07:03:10.000Z"] * len(images),
         },
         files=[("images", image) for image in images],
@@ -180,3 +180,23 @@ def test_cors_exposes_request_id_on_errors(client: TestClient) -> None:
     res = client.post(f"{API}/challenge", json={}, headers={"Origin": "http://localhost:3000"})
     assert res.headers.get("access-control-allow-origin") == "http://localhost:3000"
     assert "x-request-id" in res.headers.get("access-control-expose-headers", "").lower()
+
+
+def test_eval_challenges_use_backend_gestures_and_angles() -> None:
+    """Ca đánh giá phải dùng đúng cử chỉ và góc backend có thể cấp."""
+    import json
+    from pathlib import Path
+
+    from app.services.challenges import ANGLES, GESTURES
+
+    cases = Path(__file__).resolve().parents[2] / "eval" / "cases"
+    if not cases.is_dir():
+        pytest.skip("Không có thư mục eval/cases")
+    for meta_path in cases.glob("*/meta.json"):
+        challenge = json.loads(meta_path.read_text(encoding="utf-8"))["challenge"]
+        if challenge is None:
+            continue
+        # null nghĩa là ảnh quá mờ, không đọc được.
+        assert challenge["gesture"] in (*GESTURES, None), meta_path
+        assert challenge["angle"] in ANGLES, meta_path
+        assert challenge["code"] is None or (len(challenge["code"]) == 3 and challenge["code"].isdigit())

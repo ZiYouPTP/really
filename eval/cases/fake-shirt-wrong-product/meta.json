@@ -1,0 +1,14 @@
+{
+  "case_id": "fake-shirt-wrong-product",
+  "order_id": "DH-240093",
+  "product": "Áo ba lỗ trắng",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "challenge": null,
+  "description": "",
+  "source": [
+    "DATA-03/Gemini_Generated_Image_ate0fqate0fqate0.png",
+    "DATA-03/Gemini_Generated_Image_eoodueeoodueeood.png"
+  ],
+  "note": "Ảnh AI áo đen rách gửi cho đơn áo trắng: sai sản phẩm"
+}
