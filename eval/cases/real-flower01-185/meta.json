@@ -1,0 +1,18 @@
+{
+  "case_id": "real-flower01-185",
+  "order_id": "DH-240081",
+  "product": "Hoa mẫu đơn đỏ",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "185",
+    "gesture": "Làm dấu OK",
+    "angle": "Chụp từ trên xuống"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/55f1f300188998d7c1981.jpg",
+    "DATA-02/62bcc54d2ec4ae9af7d52.jpg"
+  ],
+  "note": ""
+}

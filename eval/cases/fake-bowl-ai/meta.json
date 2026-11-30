@@ -1,0 +1,14 @@
+{
+  "case_id": "fake-bowl-ai",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "challenge": null,
+  "description": "",
+  "source": [
+    "DATA-03/Gemini_Generated_Image_ra00rkra00rkra00.png",
+    "DATA-03/Gemini_Generated_Image_tnpv7rtnpv7rtnpv.png"
+  ],
+  "note": "AI làm vỡ ảnh shop, không có thử thách"
+}

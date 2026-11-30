@@ -1,0 +1,18 @@
+{
+  "case_id": "real-bowl-762",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "762",
+    "gesture": "Nắm tay",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_0980.HEIC",
+    "DATA-02/IMG_0981.HEIC"
+  ],
+  "note": ""
+}

@@ -1,0 +1,14 @@
+{
+  "case_id": "fake-flower02-ai",
+  "order_id": "DH-240064",
+  "product": "Hoa bằng lăng tím",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "challenge": null,
+  "description": "",
+  "source": [
+    "DATA-03/Gemini_Generated_Image_4jguri4jguri4jgu (1).png",
+    "DATA-03/Gemini_Generated_Image_q9yu9eq9yu9eq9yu.png"
+  ],
+  "note": "AI làm héo ảnh shop, không có thử thách"
+}

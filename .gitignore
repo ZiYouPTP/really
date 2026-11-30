@@ -3,12 +3,6 @@
 .env.*
 !.env.example
 
-# Ảnh dữ liệu đánh giá (lưu ở thư mục chung của đội, chỉ commit meta.json)
-eval/cases/**/*.jpg
-eval/cases/**/*.jpeg
-eval/cases/**/*.png
-eval/cases/**/*.webp
-
 # Cấu hình chạy cục bộ của từng máy
 .claude/launch.json
 .claude/settings.local.json

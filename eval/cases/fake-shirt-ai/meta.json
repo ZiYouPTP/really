@@ -1,0 +1,14 @@
+{
+  "case_id": "fake-shirt-ai",
+  "order_id": "DH-240093",
+  "product": "Áo ba lỗ trắng",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "challenge": null,
+  "description": "",
+  "source": [
+    "DATA-03/Gemini_Generated_Image_3ji5xa3ji5xa3ji5.png",
+    "DATA-03/Gemini_Generated_Image_9qoux9qoux9qoux9.png"
+  ],
+  "note": "AI làm rách ảnh shop, không có thử thách"
+}

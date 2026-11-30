@@ -1,0 +1,18 @@
+{
+  "case_id": "real-bake-516",
+  "order_id": "DH-240088",
+  "product": "Hộp bánh trứng Tipo",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "516",
+    "gesture": "Nắm tay",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_0966.HEIC",
+    "DATA-02/IMG_0967.HEIC"
+  ],
+  "note": ""
+}

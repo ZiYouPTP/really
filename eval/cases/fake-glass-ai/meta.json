@@ -1,0 +1,14 @@
+{
+  "case_id": "fake-glass-ai",
+  "order_id": "DH-240112",
+  "product": "Ly thủy tinh Ice+",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "challenge": null,
+  "description": "",
+  "source": [
+    "DATA-03/Gemini_Generated_Image_2grg82grg82grg82.png",
+    "DATA-03/Gemini_Generated_Image_a9rlg1a9rlg1a9rl.png"
+  ],
+  "note": "AI làm vỡ ảnh shop, không có thử thách"
+}

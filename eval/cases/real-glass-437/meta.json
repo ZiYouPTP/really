@@ -1,0 +1,18 @@
+{
+  "case_id": "real-glass-437",
+  "order_id": "DH-240112",
+  "product": "Ly thủy tinh Ice+",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "challenge": {
+    "code": "437",
+    "gesture": "Giơ 2 ngón tay chữ V",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-02/IMG_0984.HEIC",
+    "DATA-02/IMG_0985.HEIC"
+  ],
+  "note": ""
+}
