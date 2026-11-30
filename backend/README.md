@@ -23,6 +23,15 @@ FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy tr
 
 Migration chạy lại được an toàn (bảng dùng `IF NOT EXISTS`, dữ liệu mẫu dùng `ON CONFLICT DO NOTHING`). Các bảng bật Row Level Security và không có policy nào, nên khóa `anon` công khai không đọc được gì; chỉ backend dùng khóa `service_role` truy cập được.
 
+### Sản phẩm thật (DATA-01)
+
+1. Chạy [`migrations/002_san_pham_that.sql`](migrations/002_san_pham_that.sql) trong SQL Editor: đổi 6 đơn mẫu sang sản phẩm có ảnh thật (bát, áo ba lỗ, ly Ice+, Tipo, hai loại hoa), shop "NVDIA SHOP". Chạy lại an toàn.
+2. Tải ảnh sản phẩm lên bucket `product-images` và điền `orders.image_urls`:
+
+```powershell
+.venv\Scripts\python scripts\upload_product_images.py
+```
+
 Hạn đổi trả của đơn mẫu là 14 ngày kể từ lúc chạy migration. Muốn gia hạn (ví dụ để giám khảo dùng đến hết 11/12):
 
 ```sql
