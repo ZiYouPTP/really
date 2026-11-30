@@ -2,20 +2,24 @@
 
 from typing import Annotated
 
-from fastapi import Depends, Header
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth.tokens import verify_token
 from app.auth.users import DemoUser, Role
 from app.config import Settings, get_settings
 from app.errors import ApiError
 
+# auto_error=False để tự trả lỗi theo định dạng v1.2; HTTPBearer giúp /docs có nút Authorize.
+bearer = HTTPBearer(auto_error=False, description="Dán access_token lấy từ POST /auth/login")
+
 
 def current_user(
     settings: Annotated[Settings, Depends(get_settings)],
-    authorization: Annotated[str | None, Header()] = None,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)] = None,
 ) -> DemoUser:
-    scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
+    token = credentials.credentials if credentials else ""
+    if not token.strip():
         raise ApiError(
             "unauthorized", 401, "Cần đăng nhập để dùng chức năng này", headers={"WWW-Authenticate": "Bearer"}
         )
