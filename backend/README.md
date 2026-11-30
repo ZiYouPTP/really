@@ -34,7 +34,7 @@ Chống chèn lệnh qua ảnh: lời nhắc hệ thống nói chữ trong ảnh
 Thử Nova thật một lần (cần khóa AWS có quyền Bedrock):
 
 ```powershell
-.venv\Scripts\python scripts	ry_bedrock.py real-bake-305
+.venv\Scripts\python scripts\try_bedrock.py real-bake-305
 ```
 
 ## Tạo CSDL trên Supabase (chạy một lần)
