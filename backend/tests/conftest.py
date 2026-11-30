@@ -1,8 +1,14 @@
 """Fixture dùng chung: cấu hình test, MemoryStore, client đã đăng nhập. Không gọi Supabase thật."""
 
+import io
+import random
+
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
+from app.ai.bedrock import ModelReply, get_nova_client
+from app.ai.references import get_reference_loader
 from app.auth.tokens import issue_token
 from app.auth.users import DEMO_USERS
 from app.config import Settings, get_settings
@@ -20,6 +26,64 @@ TEST_SETTINGS = Settings(
 )
 
 PASSWORDS = {"buyer": "buyer-pass", "seller": "seller-pass", "admin": "admin-pass"}
+
+
+def make_image(seed: int, fmt: str = "JPEG", size: tuple[int, int] = (64, 48)) -> bytes:
+    """Ảnh thật (giải mã được) và khác nhau theo seed, để pháp y không coi là trùng nhau."""
+    rng = random.Random(seed)
+    image = Image.new("RGB", size)
+    image.putdata(
+        [(rng.randrange(256), rng.randrange(256), rng.randrange(256)) for _ in range(size[0] * size[1])]
+    )
+    out = io.BytesIO()
+    image.save(out, fmt)
+    return out.getvalue()
+
+
+JPEG = make_image(1)
+PNG = make_image(2, "PNG")
+CLAIM_IMAGES = [make_image(10), make_image(11), make_image(12)]
+
+GOOD_EVIDENCE = {
+    "image_quality": "ok",
+    "code_image2": None,  # FakeNova điền mã của thử thách mới nhất nếu read_code=True
+    "code_other": None,
+    "gesture_image1": None,
+    "angle_image2": None,
+    "same_item_all_images": 90,
+    "same_session": 90,
+    "damage_visible": True,
+    "damage_plausibility": 85,
+    "editing_signs": 5,
+    "code_box": [0.6, 0.6, 0.2, 0.15],
+    "damage_box": [0.3, 0.3, 0.3, 0.3],
+    "instruction_text_seen": False,
+}
+
+
+class FakeNova:
+    """Thay NovaClient: trả quan sát cố định; mặc định đọc đúng thử thách mới nhất trong store."""
+
+    def __init__(self, store: MemoryStore) -> None:
+        self.store = store
+        self.evidence: dict = dict(GOOD_EVIDENCE)
+        self.product: dict = {"same_product": 88, "instruction_text_seen": False}
+        self.read_challenge = True
+        self.calls: list[tuple[str, str, int]] = []
+
+    def ask_json(self, system: str, prompt: str, images: list, **_: object) -> ModelReply:
+        self.calls.append((system, prompt, len(images)))
+        if "same_product" in prompt:
+            return ModelReply(data=dict(self.product), latency_ms=5, attempts=1)
+        data = dict(self.evidence)
+        if self.read_challenge and self.store.challenges:
+            from app.ai.prompts import ANGLE_KEYS, GESTURE_KEYS
+
+            latest = max(self.store.challenges.values(), key=lambda c: c.issued_at)
+            data["code_image2"] = data["code_image2"] or latest.code
+            data["gesture_image1"] = data["gesture_image1"] or GESTURE_KEYS[latest.gesture]
+            data["angle_image2"] = data["angle_image2"] or ANGLE_KEYS[latest.angle]
+        return ModelReply(data=data, latency_ms=5, attempts=1)
 
 
 def token_for(role: str, settings: Settings = TEST_SETTINGS) -> str:
@@ -42,11 +106,24 @@ def store() -> MemoryStore:
 
 
 @pytest.fixture
-def anon_client(store: MemoryStore):
-    """Client chưa đăng nhập; Store và Settings được thay bằng bản test."""
+def nova(store: MemoryStore) -> FakeNova:
+    return FakeNova(store)
+
+
+@pytest.fixture
+def listing() -> list[bytes]:
+    """Ảnh shop đăng bán mà loader giả trả về (để trống thì product_match là not_applicable)."""
+    return [make_image(100), make_image(101)]
+
+
+@pytest.fixture
+def anon_client(store: MemoryStore, nova: FakeNova, listing: list[bytes]):
+    """Client chưa đăng nhập; Store, Settings, Nova và ảnh shop được thay bằng bản test."""
     login_limiter.reset()
     app.dependency_overrides[get_store] = lambda: store
     app.dependency_overrides[get_settings] = lambda: TEST_SETTINGS
+    app.dependency_overrides[get_nova_client] = lambda: nova
+    app.dependency_overrides[get_reference_loader] = lambda: lambda urls: list(listing)
     yield TestClient(app)
     app.dependency_overrides.clear()
     login_limiter.reset()

@@ -6,11 +6,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.storage import MemoryStore
+from tests.conftest import CLAIM_IMAGES, JPEG, PNG
 
 API = "/api/v1"
-JPEG = b"\xff\xd8\xff\xe0" + b"0" * 1000
-PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 1000
-THREE_IMAGES = [("1.jpg", JPEG, "image/jpeg"), ("2.png", PNG, "image/png"), ("3.jpg", JPEG, "image/jpeg")]
+THREE_IMAGES = [
+    ("1.jpg", CLAIM_IMAGES[0], "image/jpeg"),
+    ("2.png", PNG, "image/png"),
+    ("3.jpg", CLAIM_IMAGES[2], "image/jpeg"),
+]
 SIGNAL_ORDER = ["challenge", "product_match", "angle_consistency", "damage_plausibility", "forensics"]
 
 

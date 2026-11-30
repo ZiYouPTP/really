@@ -1,0 +1,423 @@
+"""AI-02: 5 tín hiệu thật, trọng số cố định 40/25/15/10/10, kết luận theo ngưỡng và quy tắc an toàn.
+
+Hai lần gọi Nova chạy song song (bằng chứng: thử thách, góc, vết hỏng; sản phẩm: so với ảnh shop) để
+mỗi lần thẩm định nằm trong khoảng 15 giây. Pháp y ảnh không dùng mô hình (app/ai/forensics.py).
+
+Quy tắc an toàn, áp sau ngưỡng điểm (không quy tắc nào nâng lên TRUSTED):
+1. Thử thách chưa đạt (thiếu mã đúng hoặc sai cử chỉ) thì không được TRUSTED.
+2. Pháp y có dấu hiệu mạnh (ảnh có từ trước lúc cấp thử thách, siêu dữ liệu AI, ảnh lấy lại của shop)
+   thì SUSPECTED_FAKE.
+3. Không thấy chút bằng chứng thử thách nào trong ảnh nét (không mã, không cử chỉ yêu cầu) và có thêm
+   dấu hiệu giả (sản phẩm hoặc vết hỏng ở mức fail) thì SUSPECTED_FAKE.
+4. Ảnh mờ hoặc tối mà không có dấu hiệu pháp y mạnh thì không kết luận gian lận, chỉ NEED_MORE_EVIDENCE
+   (yêu cầu chụp lại): ảnh xấu không phải bằng chứng gian lận.
+"""
+
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from app.ai import prompts
+from app.ai.bedrock import ModelImage, NovaClient
+from app.ai.forensics import ForensicsResult, analyze
+from app.schemas import Region, Signal
+
+WEIGHTS = {
+    "challenge": 40,
+    "product_match": 25,
+    "angle_consistency": 15,
+    "damage_plausibility": 10,
+    "forensics": 10,
+}
+LABELS = {
+    "challenge": "Đúng thử thách",
+    "product_match": "Khớp sản phẩm gốc",
+    "angle_consistency": "Nhất quán giữa các góc",
+    "damage_plausibility": "Vết hỏng hợp lý",
+    "forensics": "Pháp y ảnh",
+}
+TRUSTED_MIN = 75
+NEED_MORE_MIN = 40
+GESTURE_NAMES = {key: name for name, key in prompts.GESTURE_KEYS.items()}
+ANGLE_NAMES = {key: name for name, key in prompts.ANGLE_KEYS.items()}
+
+
+@dataclass
+class VerifyInput:
+    order_id: str
+    product: str
+    category: str
+    description: str
+    code: str
+    gesture: str
+    angle: str
+    issued_at: datetime | None
+    images: list[bytes]  # đúng 3 ảnh: [0] cận vết hỏng, [1] cử chỉ, [2] mã + góc
+    captured_at: list[str | None] = field(default_factory=list)
+    listing_images: list[bytes] = field(default_factory=list)
+    product_applicable: bool = True  # False cho DH-FREE (đồ vật bất kỳ)
+    check_capture_time: bool = True  # False khi chạy đánh giá với ảnh chụp sẵn
+
+
+@dataclass
+class VerifyResult:
+    signals: list[Signal]
+    score: int
+    verdict: str
+    recommended_action: str
+    summary: str
+    explanation: str
+    suggested_reply: str
+    safety_notes: list[str]
+    latency_ms: int = 0
+
+
+def status_of(score: int) -> str:
+    return "pass" if score >= 75 else "warn" if score >= 40 else "fail"
+
+
+def clamp(value: Any, default: int = 0) -> int:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    if number != number:  # NaN
+        return default
+    return int(round(min(max(number, 0), 100)))
+
+
+def digits(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = "".join(ch for ch in str(value) if ch.isdigit())
+    return text if len(text) == 3 else None
+
+
+def choice(value: Any, allowed: set[str], default: str) -> str:
+    return value if isinstance(value, str) and value in allowed else default
+
+
+def box(value: Any, image_index: int, note: str) -> list[Region]:
+    if not isinstance(value, list | tuple) or len(value) != 4:
+        return []
+    try:
+        x, y, w, h = (float(v) for v in value)
+    except (TypeError, ValueError):
+        return []
+    if not all(0 <= v <= 1 for v in (x, y, w, h)) or w <= 0 or h <= 0 or x + w > 1.01 or y + h > 1.01:
+        return []
+    return [Region(image_index=image_index, x=x, y=y, w=min(w, 1 - x), h=min(h, 1 - y), note=note)]
+
+
+@dataclass
+class Evidence:
+    """Quan sát của mô hình sau khi kiểm tra schema."""
+
+    quality: str
+    code_image2: str | None
+    code_other: str | None
+    gesture: str
+    angle: str
+    same_item: int
+    same_session: int
+    damage_visible: bool
+    damage_plausibility: int
+    editing_signs: int
+    code_box: Any
+    damage_box: Any
+    instruction_text: bool
+
+    @classmethod
+    def parse(cls, data: dict[str, Any]) -> "Evidence":
+        return cls(
+            quality=choice(data.get("image_quality"), {"ok", "blurry", "too_dark"}, "ok"),
+            code_image2=digits(data.get("code_image2")),
+            code_other=digits(data.get("code_other")),
+            gesture=choice(data.get("gesture_image1"), {*GESTURE_NAMES, "other", "none"}, "none"),
+            angle=choice(data.get("angle_image2"), {*ANGLE_NAMES, "unclear"}, "unclear"),
+            same_item=clamp(data.get("same_item_all_images")),
+            same_session=clamp(data.get("same_session")),
+            damage_visible=data.get("damage_visible") is True,
+            damage_plausibility=clamp(data.get("damage_plausibility")),
+            editing_signs=clamp(data.get("editing_signs"), default=50),
+            code_box=data.get("code_box"),
+            damage_box=data.get("damage_box"),
+            instruction_text=data.get("instruction_text_seen") is True,
+        )
+
+
+def challenge_signal(ev: Evidence, inp: VerifyInput) -> tuple[Signal, bool, bool]:
+    """Trả (tín hiệu, đạt thử thách, có chút bằng chứng thử thách nào không)."""
+    expected_gesture = prompts.GESTURE_KEYS.get(inp.gesture)
+    expected_angle = prompts.ANGLE_KEYS.get(inp.angle)
+    code_ok = ev.code_image2 == inp.code
+    code_elsewhere = not code_ok and ev.code_other == inp.code
+    gesture_ok = expected_gesture is not None and ev.gesture == expected_gesture
+    angle_ok = expected_angle is not None and ev.angle == expected_angle
+
+    score = (60 if code_ok else 35 if code_elsewhere else 0) + (25 if gesture_ok else 0)
+    # Góc chỉ có nghĩa khi ảnh [2] đúng là ảnh có mã của thử thách.
+    score += 15 if angle_ok and (code_ok or code_elsewhere) else 0
+    passed = (code_ok or code_elsewhere) and gesture_ok
+    if not passed:
+        score = min(score, 50)  # thiếu mã hoặc sai cử chỉ thì thử thách chưa đạt
+
+    parts = []
+    if code_ok:
+        parts.append(f"Thấy mã {inp.code} ở ảnh mã")
+    elif code_elsewhere:
+        parts.append(f"Thấy mã {inp.code} nhưng không ở ảnh mã")
+    elif ev.code_image2 or ev.code_other:
+        parts.append(f"Mã đọc được là {ev.code_image2 or ev.code_other}, không khớp mã {inp.code}")
+    else:
+        parts.append(f"Không đọc được mã {inp.code}")
+    if gesture_ok:
+        parts.append(f'đúng cử chỉ "{inp.gesture.lower()}"')
+    elif ev.gesture in GESTURE_NAMES:
+        parts.append(f'cử chỉ là "{GESTURE_NAMES[ev.gesture].lower()}", không phải "{inp.gesture.lower()}"')
+    else:
+        parts.append(f'không thấy cử chỉ "{inp.gesture.lower()}"')
+    parts.append("đúng góc chụp" if angle_ok else "chưa đúng góc chụp yêu cầu")
+
+    signal = Signal(
+        id="challenge",
+        label=LABELS["challenge"],
+        weight=WEIGHTS["challenge"],
+        score=score,
+        status=status_of(score),
+        detail=", ".join(parts),
+        regions=box(ev.code_box, 2, f"Mã {ev.code_image2} trên giấy") if ev.code_image2 else [],
+    )
+    any_evidence = code_ok or code_elsewhere or gesture_ok
+    return signal, passed, any_evidence
+
+
+def product_signal(data: dict[str, Any] | None, inp: VerifyInput) -> Signal:
+    if not inp.product_applicable or data is None:
+        return Signal(
+            id="product_match",
+            label=LABELS["product_match"],
+            weight=0,
+            score=0,
+            status="not_applicable",
+            detail="Không áp dụng cho đồ vật bất kỳ"
+            if not inp.product_applicable
+            else "Shop chưa có ảnh gốc",
+        )
+    score = clamp(data.get("same_product"))
+    detail = (
+        "Khớp mẫu sản phẩm trong ảnh shop đăng bán"
+        if score >= 75
+        else "Chỉ khớp một phần với ảnh shop đăng bán"
+        if score >= 40
+        else "Không giống sản phẩm trong ảnh shop đăng bán"
+    )
+    return Signal(
+        id="product_match",
+        label=LABELS["product_match"],
+        weight=WEIGHTS["product_match"],
+        score=score,
+        status=status_of(score),
+        detail=detail,
+    )
+
+
+def angle_signal(ev: Evidence) -> Signal:
+    score = round((ev.same_item + ev.same_session) / 2)
+    detail = (
+        "Ba ảnh cho thấy cùng một món đồ, cùng một lần chụp"
+        if score >= 75
+        else "Ba ảnh chưa thật thống nhất về món đồ hoặc nơi chụp"
+        if score >= 40
+        else "Ba ảnh không giống cùng một món đồ hoặc cùng một lần chụp"
+    )
+    return Signal(
+        id="angle_consistency",
+        label=LABELS["angle_consistency"],
+        weight=WEIGHTS["angle_consistency"],
+        score=score,
+        status=status_of(score),
+        detail=detail,
+    )
+
+
+def damage_signal(ev: Evidence) -> Signal:
+    score = round(0.6 * ev.damage_plausibility + 0.4 * (100 - ev.editing_signs))
+    if not ev.damage_visible:
+        score = min(score, 30)
+    if not ev.damage_visible:
+        detail = "Không thấy rõ vết hỏng trong ảnh cận"
+    elif ev.editing_signs >= 60:
+        detail = "Vết hỏng có dấu hiệu được tạo hoặc sửa bằng phần mềm"
+    elif score >= 75:
+        detail = "Vết hỏng hợp lý với chất liệu và trùng vị trí giữa các ảnh"
+    else:
+        detail = "Vết hỏng chưa thật hợp lý hoặc khác nhau giữa các ảnh"
+    return Signal(
+        id="damage_plausibility",
+        label=LABELS["damage_plausibility"],
+        weight=WEIGHTS["damage_plausibility"],
+        score=score,
+        status=status_of(score),
+        detail=detail,
+        regions=box(ev.damage_box, 0, "Vết hỏng") if ev.damage_visible else [],
+    )
+
+
+def forensics_signal(result: ForensicsResult) -> Signal:
+    return Signal(
+        id="forensics",
+        label=LABELS["forensics"],
+        weight=WEIGHTS["forensics"],
+        score=result.score,
+        status=status_of(result.score),
+        detail=result.detail(),
+    )
+
+
+def weighted(signals: list[Signal]) -> int:
+    total = sum(signal.weight for signal in signals)
+    return round(sum(signal.weight * signal.score for signal in signals) / total) if total else 0
+
+
+def redistribute(signals: list[Signal]) -> None:
+    """Đồ vật bất kỳ: chia lại 25 điểm của product_match cho các tín hiệu còn lại (tổng vẫn 100)."""
+    remaining = sum(signal.weight for signal in signals)
+    if remaining and remaining != 100:
+        for signal in signals:
+            signal.weight = round(signal.weight * 100 / remaining, 1)
+
+
+def texts(verdict: str, signals: list[Signal], notes: list[str]) -> tuple[str, str, str, str]:
+    weak = [s.label.lower() for s in signals if s.status in ("fail", "warn")]
+    if verdict == "TRUSTED":
+        return (
+            "REFUND",
+            "Ảnh đáp ứng đúng thử thách và khớp sản phẩm gốc",
+            "Ba ảnh được chụp trong lần thử thách này, đúng mã, cử chỉ và góc yêu cầu; vết hỏng hợp lý.",
+            "Chào bạn, shop đã xem ảnh và xác nhận sản phẩm bị hỏng. Shop sẽ hoàn tiền cho bạn sớm.",
+        )
+    reason = "; ".join(notes) if notes else (f"Cần xem lại: {', '.join(weak)}" if weak else "")
+    if verdict == "NEED_MORE_EVIDENCE":
+        return (
+            "REQUEST_MORE_PHOTOS",
+            "Ảnh chưa đủ rõ để kết luận",
+            (reason or "Một số tín hiệu chưa đạt") + ". Nên yêu cầu người mua chụp lại theo thử thách mới.",
+            "Chào bạn, ảnh chưa đủ rõ để shop xác nhận. Bạn vui lòng chụp lại theo hướng dẫn mới giúp shop.",
+        )
+    return (
+        "HUMAN_REVIEW",
+        "Ảnh có dấu hiệu không đáng tin",
+        (reason or "Nhiều tín hiệu không đạt") + ". Nên chuyển nhân viên kiểm tra trước khi hoàn tiền.",
+        "Chào bạn, shop cần kiểm tra thêm khiếu nại này và sẽ phản hồi bạn sớm.",
+    )
+
+
+def decide(
+    signals: list[Signal],
+    challenge_passed: bool,
+    challenge_evidence: bool,
+    forensics: ForensicsResult,
+    ev: Evidence,
+) -> tuple[int, str, list[str]]:
+    score = weighted(signals)
+    verdict = (
+        "TRUSTED"
+        if score >= TRUSTED_MIN
+        else "NEED_MORE_EVIDENCE"
+        if score >= NEED_MORE_MIN
+        else "SUSPECTED_FAKE"
+    )
+    notes: list[str] = []
+    by_id = {signal.id: signal for signal in signals}
+
+    if verdict == "TRUSTED" and not challenge_passed:
+        verdict = "NEED_MORE_EVIDENCE"
+        notes.append("Thử thách chưa đạt nên chưa thể kết luận đáng tin")
+    if forensics.strong and verdict != "SUSPECTED_FAKE":
+        verdict = "SUSPECTED_FAKE"
+        notes.append(forensics.detail())
+    other_fail = by_id["product_match"].status == "fail" or by_id["damage_plausibility"].status == "fail"
+    if not challenge_evidence and ev.quality == "ok" and other_fail and verdict != "SUSPECTED_FAKE":
+        verdict = "SUSPECTED_FAKE"
+        notes.append("Không thấy mã và cử chỉ của thử thách, kèm dấu hiệu ảnh không khớp")
+    if ev.quality != "ok" and not forensics.strong and verdict == "SUSPECTED_FAKE":
+        verdict = "NEED_MORE_EVIDENCE"
+        notes.append("Ảnh mờ hoặc thiếu sáng nên cần chụp lại")
+    return score, verdict, notes
+
+
+def evidence_images(images: list[bytes]) -> list[ModelImage]:
+    labels = ("Image 0 (damage close-up):", "Image 1 (gesture):", "Image 2 (code card and angle):")
+    return [ModelImage(data, label) for data, label in zip(images, labels, strict=True)]
+
+
+def verify(
+    inp: VerifyInput,
+    nova: NovaClient,
+    *,
+    now: datetime,
+    clock: Callable[[], float] | None = None,
+) -> VerifyResult:
+    import time
+
+    clock = clock or time.monotonic
+    started = clock()
+    evidence_prompt = prompts.EVIDENCE_PROMPT.format(
+        category_hint=prompts.CATEGORY_HINTS.get(inp.category, "household item"),
+        description=inp.description.replace('"', "'")[:500],
+    )
+    use_product = inp.product_applicable and bool(inp.listing_images)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        evidence_job = pool.submit(
+            nova.ask_json, prompts.SYSTEM, evidence_prompt, evidence_images(inp.images)
+        )
+        product_job = None
+        if use_product:
+            listing = inp.listing_images[:2]
+            product_prompt = prompts.PRODUCT_PROMPT.format(listing_count=len(listing), product=inp.product)
+            product_images = [ModelImage(data, f"Listing photo {i + 1}:") for i, data in enumerate(listing)]
+            product_images += [
+                ModelImage(inp.images[0], "Buyer photo A:"),
+                ModelImage(inp.images[2], "Buyer photo B:"),
+            ]
+            product_job = pool.submit(nova.ask_json, prompts.SYSTEM, product_prompt, product_images)
+        forensics = analyze(
+            inp.images,
+            listing_images=inp.listing_images,
+            issued_at=inp.issued_at,
+            now=now,
+            captured_at=inp.captured_at,
+            check_capture_time=inp.check_capture_time,
+        )
+        ev = Evidence.parse(evidence_job.result().data)
+        product_data = product_job.result().data if product_job else None
+
+    challenge, passed, any_evidence = challenge_signal(ev, inp)
+    signals = [
+        challenge,
+        product_signal(product_data if use_product else None, inp),
+        angle_signal(ev),
+        damage_signal(ev),
+        forensics_signal(forensics),
+    ]
+    if signals[1].status == "not_applicable":
+        redistribute(signals)
+    score, verdict, notes = decide(signals, passed, any_evidence, forensics, ev)
+    if ev.instruction_text:
+        notes.append("Ảnh có chữ giống câu lệnh, đã bỏ qua")
+    action, summary, explanation, reply = texts(verdict, signals, notes)
+    return VerifyResult(
+        signals=signals,
+        score=score,
+        verdict=verdict,
+        recommended_action=action,
+        summary=summary,
+        explanation=explanation,
+        suggested_reply=reply,
+        safety_notes=notes,
+        latency_ms=int((clock() - started) * 1000),
+    )

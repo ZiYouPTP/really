@@ -14,10 +14,10 @@ from app.services.challenges import consume_challenge, create_challenge
 from app.storage import MemoryStore, get_store
 from app.storage.base import StoreUnavailableError
 from app.storage.supabase_store import SupabaseStore
+from tests.conftest import CLAIM_IMAGES
 
 API = "/api/v1"
-JPEG = b"\xff\xd8\xff\xe0" + b"0" * 1000
-THREE_IMAGES = [("images", (f"{i}.jpg", JPEG, "image/jpeg")) for i in range(3)]
+THREE_IMAGES = [("images", (f"{i}.jpg", data, "image/jpeg")) for i, data in enumerate(CLAIM_IMAGES)]
 
 
 def test_concurrent_consume_only_one_wins(store: MemoryStore) -> None:

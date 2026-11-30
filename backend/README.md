@@ -2,7 +2,7 @@
 
 FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy trên AWS Lambda ở `ap-southeast-1` qua Lambda Web Adapter. Mọi đường dẫn có tiền tố `/api/v1`. Dữ liệu nằm ở Supabase (Postgres + Storage).
 
-## Trạng thái (BE-09)
+## Trạng thái (AI-02)
 
 | Endpoint | Trạng thái |
 | --- | --- |
@@ -10,10 +10,32 @@ FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy tr
 | `POST /api/v1/auth/login`, `GET /api/v1/auth/me` | 3 tài khoản demo, token JWT HS256 hạn 12 giờ; sai mật khẩu trả 401 `invalid_credentials`; quá 10 lần trong 15 phút từ một IP trả 429 `rate_limited` |
 | `GET /api/v1/orders`, `GET /api/v1/orders/{id}` | Lọc theo vai: người mua thấy đơn của mình, người bán thấy đơn của shop mình, admin thấy tất cả và lọc được `buyer_id`, `seller_id`. Hỗ trợ `status`, `q` (mã đơn, sản phẩm, shop, phân loại), `page`, `page_size` ≤ 50. `image_url` còn `null` vì chưa có ảnh sản phẩm |
 | `POST /api/v1/challenge` | Chỉ người mua, chỉ đơn của chính họ. Lưu ở bảng `challenges` (trả 201); kiểm tra đơn tồn tại và còn trong hạn khiếu nại; vô hiệu thử thách cũ chưa dùng của cùng đơn |
-| `POST /api/v1/verify-claim` | Kiểm tra đúng 3 ảnh; đánh dấu thử thách đã dùng một cách nguyên tử trong DB. Kết quả thẩm định vẫn là **bản stub** (luôn TRUSTED, `evidence[].url` là `null`, chưa lưu khiếu nại); AI-02 và BE-05 thay bằng bản thật |
+| `POST /api/v1/verify-claim` | Kiểm tra đúng 3 ảnh (giải mã được, ≤ 40 MP); đánh dấu thử thách đã dùng một cách nguyên tử trong DB; chấm 5 tín hiệu thật bằng Amazon Nova (xem mục AI). **Chưa lưu** ảnh và khiếu nại, `evidence[].url` còn `null` (BE-05) |
 | Định dạng lỗi | Theo v1.2: `{"error": {"code", "message", "details", "request_id"}}` + header `X-Request-ID` |
 | `POST /api/v1/verify-claim` (quyền) | Chỉ người mua đã tạo thử thách |
 | Tạo đơn, khiếu nại, quyết định người bán, demo, đánh giá | **Chưa có** |
+
+## AI (AI-01, AI-02)
+
+Mỗi lần thẩm định gọi Nova 2 lần song song: một lần đọc bằng chứng (mã, cử chỉ, góc, vết hỏng trên 3 ảnh), một lần so ảnh khiếu nại với ảnh shop đăng bán. Mô hình chỉ mô tả những gì thấy; điểm và kết luận do code tính.
+
+| Tín hiệu | Trọng số | Cách tính |
+| --- | --- | --- |
+| `challenge` | 40 | Mã đúng ở ảnh [2] 60 điểm (ở ảnh khác 35), đúng cử chỉ 25, đúng góc 15 (chỉ khi thấy mã). Thiếu mã hoặc sai cử chỉ thì tối đa 50 |
+| `product_match` | 25 | Nova so với tối đa 2 ảnh shop. `DH-FREE` hoặc shop chưa có ảnh: `not_applicable`, chia lại trọng số |
+| `angle_consistency` | 15 | Trung bình "cùng món đồ" và "cùng lần chụp" giữa 3 ảnh |
+| `damage_plausibility` | 10 | 60% độ hợp lý của vết hỏng, 40% ngược với dấu hiệu tạo hoặc sửa ảnh; không thấy vết hỏng thì tối đa 30 |
+| `forensics` | 10 | Không dùng mô hình: giờ chụp so với lúc cấp thử thách, siêu dữ liệu AI hoặc phần mềm sửa ảnh, ảnh gần trùng ảnh shop (dHash 256 bit, ngưỡng 92), ảnh trùng nhau, ảnh PNG. Thiếu EXIF không bị trừ vì app chụp qua canvas |
+
+Kết luận theo điểm (TRUSTED ≥ 75, NEED_MORE_EVIDENCE 40–74, SUSPECTED_FAKE < 40), rồi áp quy tắc an toàn: (1) thử thách chưa đạt thì không TRUSTED; (2) pháp y có dấu hiệu mạnh thì SUSPECTED_FAKE; (3) không thấy mã và cử chỉ trong ảnh nét, kèm sản phẩm hoặc vết hỏng ở mức fail, thì SUSPECTED_FAKE; (4) ảnh mờ, tối mà không có dấu hiệu pháp y mạnh thì chỉ NEED_MORE_EVIDENCE.
+
+Chống chèn lệnh qua ảnh: lời nhắc hệ thống nói chữ trong ảnh là dữ liệu; mô hình không được biết mã, cử chỉ, góc cần có (chỉ đọc mã và chọn từ danh sách cố định); câu trả lời được kiểm theo schema và kẹp về 0–100.
+
+Thử Nova thật một lần (cần khóa AWS có quyền Bedrock):
+
+```powershell
+.venv\Scripts\python scripts	ry_bedrock.py real-bake-305
+```
 
 ## Tạo CSDL trên Supabase (chạy một lần)
 
@@ -95,7 +117,11 @@ Xem [`.env.example`](.env.example). Không commit `.env` hay giá trị khóa th
 | `app/storage/` | `Store` (giao diện), `SupabaseStore` (thật), `MemoryStore` (test, chạy thử) |
 | `app/services/challenges.py` | Tạo và dùng thử thách (hạn 120 giây + 15 giây trễ tải, dùng một lần) |
 | `app/services/images.py` | Kiểm tra số lượng, định dạng, dung lượng ảnh |
-| `app/services/stub_result.py` | Kết quả thẩm định giả, bỏ ở AI-02 |
-| `app/ai/` | Pipeline AI (AI-02 đến AI-05) |
+| `app/services/verification.py` | Ghép kết quả AI thành `Claim` |
+| `app/ai/bedrock.py` | Gọi Nova qua Converse API (hạn 8 giây, thử lại 1 lần) |
+| `app/ai/pipeline.py` | 5 tín hiệu, điểm, kết luận, quy tắc an toàn |
+| `app/ai/prompts.py` | Lời nhắc cho Nova |
+| `app/ai/forensics.py` | Pháp y ảnh không dùng mô hình |
+| `app/ai/references.py` | Tải ảnh shop đăng bán |
 | `migrations/` | SQL tạo bảng, bucket và dữ liệu mẫu |
 | `tests/` | pytest |
