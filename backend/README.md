@@ -2,7 +2,7 @@
 
 FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy trên AWS Lambda ở `ap-southeast-1` qua Lambda Web Adapter. Mọi đường dẫn có tiền tố `/api/v1`. Dữ liệu nằm ở Supabase (Postgres + Storage).
 
-## Trạng thái (BE-05)
+## Trạng thái (BE-07)
 
 | Endpoint | Trạng thái |
 | --- | --- |
@@ -13,7 +13,9 @@ FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy tr
 | `POST /api/v1/verify-claim` | Kiểm tra đúng 3 ảnh (giải mã được, ≤ 40 MP); đánh dấu thử thách đã dùng một cách nguyên tử trong DB; chấm 5 tín hiệu thật bằng Amazon Nova (xem mục AI). Lưu 3 ảnh vào bucket riêng tư `claim-images` (song song với lúc gọi mô hình), lưu `claims` và `claim_signals`, đơn chuyển sang `return_review`; `evidence[].url` là URL ký hạn 10 phút. Mô hình lỗi: khiếu nại lưu `failed`, trả 503, đơn giữ `delivered`. Trần 300 lần thẩm định mỗi ngày (giờ Việt Nam); 10 lượt mỗi IP mỗi giờ |
 | Định dạng lỗi | Theo v1.2: `{"error": {"code", "message", "details", "request_id"}}` + header `X-Request-ID` |
 | `POST /api/v1/verify-claim` (quyền) | Chỉ người mua đã tạo thử thách |
-| Tạo đơn, khiếu nại, quyết định người bán, demo, đánh giá | **Chưa có** |
+| `GET /api/v1/claims`, `GET /api/v1/claims/{id}` | Lọc theo vai như đơn hàng; lọc `status`, `seller_decision`, `order_id`, `source`; xếp điểm tăng dần (rủi ro cao trước, khiếu nại `failed` cuối), rồi mới nhất trước |
+| `POST /api/v1/claims/{id}/decision` | Người bán của đơn hoặc admin, chỉ khi `pending_review` (ghi nguyên tử). `approved` → đơn `refunded`; `rejected`, `retake_requested` → đơn `delivered`. Khiếu nại demo, eval không đổi đơn |
+| Tạo đơn, demo, đánh giá | **Chưa có** |
 
 ## AI (AI-01, AI-02)
 
@@ -111,6 +113,7 @@ Xem [`.env.example`](.env.example). Không commit `.env` hay giá trị khóa th
 | `app/schemas.py` | Kiểu dữ liệu theo thỏa thuận API |
 | `app/api/routes.py` | Health, thử thách, thẩm định |
 | `app/api/accounts.py` | Đăng nhập, đơn hàng |
+| `app/api/claims.py`, `app/services/claim_access.py` | Khiếu nại và quyết định của người bán |
 | `app/auth/` | Tài khoản demo, token, kiểm tra vai |
 | `app/rate_limit.py` | Giới hạn số lần đăng nhập theo IP |
 | `app/services/orders.py` | Lọc đơn theo vai, phân trang |

@@ -137,3 +137,21 @@ class Claim(BaseModel):
     seller_note: str | None = None
     decided_by: str | None = None
     decided_at: str | None = None
+
+
+class ClaimPage(BaseModel):
+    items: list[Claim]
+    total: int
+    page: int
+    page_size: int
+    has_more: bool
+
+
+class DecisionRequest(BaseModel):
+    decision: Literal["approved", "rejected", "retake_requested"]
+    note: str | None = Field(default=None, max_length=300)
+
+
+class DecisionResponse(BaseModel):
+    claim: Claim
+    order: Order
