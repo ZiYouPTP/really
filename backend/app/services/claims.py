@@ -38,15 +38,20 @@ def check_daily_cap(store: Store, settings: Settings, now: datetime) -> None:
         )
 
 
-def evidence_rows(paths: list[str | None], captured_at: list[str | None]) -> list[dict]:
-    return [
-        {
+def evidence_rows(
+    paths: list[str | None], captured_at: list[str | None], public_urls: list[str] | None = None
+) -> list[dict]:
+    rows = []
+    for index in range(3):
+        row = {
             "image_index": index,
             "path": paths[index] if index < len(paths) else None,
             "captured_at": captured_at[index] if index < len(captured_at) else None,
         }
-        for index in range(3)
-    ]
+        if public_urls and index < len(public_urls):
+            row["url"] = public_urls[index]
+        rows.append(row)
+    return rows
 
 
 def verify_and_store(
@@ -60,6 +65,7 @@ def verify_and_store(
     challenge_id: str | None,
     source: str,
     save_images: bool = True,
+    public_urls: list[str] | None = None,
     now: datetime | None = None,
 ) -> ClaimRecord:
     """Thẩm định, lưu ảnh (song song với lúc gọi mô hình) và lưu khiếu nại.
@@ -90,7 +96,9 @@ def verify_and_store(
             paths = _paths(upload)
             if exc.code == "verification_unavailable":
                 store.insert_claim(
-                    ClaimRecord(**base, status="failed", evidence=evidence_rows(paths, inp.captured_at))
+                    ClaimRecord(
+                        **base, status="failed", evidence=evidence_rows(paths, inp.captured_at, public_urls)
+                    )
                 )
             raise
         paths = _paths(upload)
@@ -104,7 +112,7 @@ def verify_and_store(
         explanation=result.explanation,
         recommended_action=result.recommended_action,
         suggested_reply=result.suggested_reply,
-        evidence=evidence_rows(paths, inp.captured_at),
+        evidence=evidence_rows(paths, inp.captured_at, public_urls),
         signals=to_signal_records(result),
         latency_ms=result.latency_ms,
     )
@@ -179,7 +187,10 @@ def to_claim(record: ClaimRecord, urls: dict[str, str] | None = None) -> Claim:
         path = row.get("path")
         evidence.append(
             Evidence(
-                image_index=index, url=urls.get(path) if path else None, captured_at=row.get("captured_at")
+                image_index=index,
+                # Ảnh khiếu nại riêng tư: URL ký; ảnh demo công khai: URL lưu sẵn trong bản ghi.
+                url=urls.get(path) if path else row.get("url"),
+                captured_at=row.get("captured_at"),
             )
         )
     return Claim(

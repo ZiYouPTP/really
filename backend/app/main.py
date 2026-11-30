@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.accounts import router as accounts_router
 from app.api.claims import router as claims_router
+from app.api.demo_eval import router as demo_eval_router
 from app.api.routes import router
 from app.config import get_settings
 from app.errors import register_error_handlers
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(router, prefix=API_PREFIX)
     app.include_router(accounts_router, prefix=API_PREFIX)
     app.include_router(claims_router, prefix=API_PREFIX)
+    app.include_router(demo_eval_router, prefix=API_PREFIX)
     return app
 
 

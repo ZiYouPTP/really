@@ -155,3 +155,15 @@ class DecisionRequest(BaseModel):
 class DecisionResponse(BaseModel):
     claim: Claim
     order: Order
+
+
+class DemoCase(BaseModel):
+    case_id: str
+    title: str
+    description: str
+    order_id: str
+    thumbnail_url: str | None
+
+
+class EvalClaim(Claim):
+    latency_ms: int

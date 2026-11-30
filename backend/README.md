@@ -2,7 +2,7 @@
 
 FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy trên AWS Lambda ở `ap-southeast-1` qua Lambda Web Adapter. Mọi đường dẫn có tiền tố `/api/v1`. Dữ liệu nằm ở Supabase (Postgres + Storage).
 
-## Trạng thái (BE-07)
+## Trạng thái (BE-06)
 
 | Endpoint | Trạng thái |
 | --- | --- |
@@ -15,7 +15,9 @@ FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy tr
 | `POST /api/v1/verify-claim` (quyền) | Chỉ người mua đã tạo thử thách |
 | `GET /api/v1/claims`, `GET /api/v1/claims/{id}` | Lọc theo vai như đơn hàng; lọc `status`, `seller_decision`, `order_id`, `source`; xếp điểm tăng dần (rủi ro cao trước, khiếu nại `failed` cuối), rồi mới nhất trước |
 | `POST /api/v1/claims/{id}/decision` | Người bán của đơn hoặc admin, chỉ khi `pending_review` (ghi nguyên tử). `approved` → đơn `refunded`; `rejected`, `retake_requested` → đơn `delivered`. Khiếu nại demo, eval không đổi đơn |
-| Tạo đơn, demo, đánh giá | **Chưa có** |
+| `GET /api/v1/demo-cases`, `POST /api/v1/demo/{case_id}/verify` | Không cần đăng nhập. 6 ca nạp bằng `scripts/seed_demo_cases.py` (ảnh ở `product-images/demo/`); chạy đúng pipeline thật, lưu khiếu nại `source = demo` của "Khách dùng thử", không đổi đơn; 10 lượt mỗi IP mỗi giờ |
+| `POST /api/v1/eval/verify` | Header `X-Admin-Key` phải khớp `ADMIN_KEY` (để trống thì luôn 401). Bỏ qua hạn và dùng một lần, không lưu ảnh, trả thêm `latency_ms`; tính vào trần mỗi ngày. Dùng cho `eval/run_eval.py` |
+| `POST /api/v1/orders` | **Chưa có** (đã cắt, P1) |
 
 ## AI (AI-01, AI-02)
 
@@ -114,6 +116,7 @@ Xem [`.env.example`](.env.example). Không commit `.env` hay giá trị khóa th
 | `app/api/routes.py` | Health, thử thách, thẩm định |
 | `app/api/accounts.py` | Đăng nhập, đơn hàng |
 | `app/api/claims.py`, `app/services/claim_access.py` | Khiếu nại và quyết định của người bán |
+| `app/api/demo_eval.py` | Ca demo và endpoint đánh giá |
 | `app/auth/` | Tài khoản demo, token, kiểm tra vai |
 | `app/rate_limit.py` | Giới hạn số lần đăng nhập theo IP |
 | `app/services/orders.py` | Lọc đơn theo vai, phân trang |

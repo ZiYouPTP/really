@@ -29,6 +29,18 @@ Thứ tự ảnh theo hợp đồng: [0] cận vết hỏng, [1] cử chỉ, [2]
 
 Mã hoặc cử chỉ không đọc được thì để `null` trong `meta.json` (`weak-bake-blur`, `weak-glass-blur`); `run_eval.py` cấp mã bất kỳ cho các ca này.
 
+## Chạy đánh giá (AI-05)
+
+Cần backend có quyền gọi Bedrock (Lambda, hoặc máy có khóa AWS) và `ADMIN_KEY` trùng với backend:
+
+```powershell
+cd backend
+$env:ADMIN_KEY = "<khóa admin>"
+.venv\Scripts\python ..\evalun_eval.py --base-url https://<function-url>/api/v1
+```
+
+Script in từng ca, độ chính xác theo nhóm, thời gian trung bình và ghi `eval/RESULTS.md` (ma trận nhầm lẫn, điểm 5 tín hiệu từng ca) để đưa vào slide. Chạy một phần: `--only bowl glass`.
+
 ## Đã kiểm (DATA-01, 30/11)
 
 - `real-bowl-723`: mã đúng là 723 (số 2 viết có vòng ở chân, dễ đọc nhầm thành 713). Ảnh [0] cắt lại sát chỗ mẻ.
