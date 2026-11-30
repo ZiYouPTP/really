@@ -6,7 +6,7 @@ Khiếu nại, demo và đánh giá làm ở các việc BE tiếp theo.
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
@@ -16,10 +16,12 @@ from app.auth.deps import require_roles
 from app.auth.users import DemoUser
 from app.config import Settings, get_settings
 from app.errors import ApiError
+from app.rate_limit import challenge_limiter, client_ip, verify_limiter
 from app.schemas import Challenge, ChallengeRequest, Claim, Health
 from app.services.challenges import consume_challenge, create_challenge, iso
+from app.services.claims import claims_with_urls, verify_and_store
 from app.services.images import read_claim_images
-from app.services.verification import build_input, run_verification, to_claim
+from app.services.verification import build_input
 from app.storage import Store, get_store
 from app.storage.base import StoreUnavailableError
 
@@ -44,8 +46,9 @@ def health(settings: SettingsDep, store: StoreDep) -> Health | JSONResponse:
 
 @router.post("/challenge", response_model=Challenge, status_code=201)
 def create_challenge_route(
-    body: ChallengeRequest, settings: SettingsDep, store: StoreDep, user: BuyerDep
+    body: ChallengeRequest, request: Request, settings: SettingsDep, store: StoreDep, user: BuyerDep
 ) -> Challenge:
+    challenge_limiter.check(client_ip(request))
     stored = create_challenge(body.order_id, store, settings, buyer_id=user.id)
     return Challenge(
         challenge_id=stored.challenge_id,
@@ -58,6 +61,7 @@ def create_challenge_route(
 
 @router.post("/verify-claim", response_model=Claim)
 async def verify_claim(
+    request: Request,
     settings: SettingsDep,
     store: StoreDep,
     user: BuyerDep,
@@ -69,6 +73,7 @@ async def verify_claim(
     description: Annotated[str, Form(max_length=1000)] = "",
     captured_at: Annotated[list[str] | None, Form()] = None,
 ) -> Claim:
+    verify_limiter.check(client_ip(request))
     # Kiểm tra ảnh trước để ảnh sai không làm mất thử thách.
     image_bytes = await read_claim_images(images)
     # Thư viện supabase gọi mạng đồng bộ, nên chạy trong threadpool để không chặn event loop.
@@ -82,6 +87,18 @@ async def verify_claim(
     inp = await run_in_threadpool(
         lambda: build_input(stored, order, image_bytes, captured, description, loader)
     )
-    # Gọi Bedrock đồng bộ (boto3) trong threadpool; lỗi mô hình thành verification_unavailable (503).
-    result = await run_in_threadpool(lambda: run_verification(inp, nova))
-    return to_claim(result, order_id=order_id, buyer=user, description=description, captured_at=captured)
+    # Gọi Bedrock (boto3) và Supabase đồng bộ trong threadpool. Mô hình lỗi: khiếu nại lưu `failed`,
+    # trả verification_unavailable (503), đơn giữ nguyên để người mua lấy thử thách mới.
+    record = await run_in_threadpool(
+        lambda: verify_and_store(
+            inp,
+            store=store,
+            nova=nova,
+            settings=settings,
+            buyer_id=user.id,
+            buyer_name=user.name,
+            challenge_id=stored.challenge_id,
+            source="live",
+        )
+    )
+    return (await run_in_threadpool(lambda: claims_with_urls(store, [record])))[0]

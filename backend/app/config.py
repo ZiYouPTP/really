@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # Hợp đồng v1.2: mô hình quá 8 giây thì trả verification_unavailable (thử lại 1 lần nếu lỗi tạm thời).
     bedrock_timeout_seconds: float = 8.0
 
+    # Hợp đồng v1.2: toàn hệ thống tối đa 300 lần thẩm định mỗi ngày (tính cả eval và demo).
+    daily_verification_cap: int = 300
+
     challenge_ttl_seconds: int = 120
     upload_grace_seconds: int = 15
 

@@ -1,9 +1,18 @@
 """Lưu trữ trong bộ nhớ, an toàn khi nhiều luồng cùng gọi. Chỉ dùng cho test và chạy thử không có DB."""
 
+import copy
 import threading
 from datetime import UTC, datetime, timedelta
 
-from app.storage.base import ChallengeRecord, OrderQuery, OrderRecord, StoreUnavailableError
+from app.storage.base import (
+    ChallengeRecord,
+    ClaimQuery,
+    ClaimRecord,
+    DemoCaseRecord,
+    OrderQuery,
+    OrderRecord,
+    StoreUnavailableError,
+)
 
 # Cùng dữ liệu với migrations/001_init.sql sau khi chạy 002_san_pham_that.sql:
 # (mã, sản phẩm, phân loại, giá, phí ship, shop, nhãn shop, danh mục, đặt cách đây n ngày, lỗi hoàn)
@@ -45,6 +54,9 @@ class MemoryStore:
         self._lock = threading.Lock()
         self.orders: dict[str, OrderRecord] = {}
         self.challenges: dict[str, ChallengeRecord] = {}
+        self.claims: dict[str, ClaimRecord] = {}
+        self.demo_cases: dict[str, DemoCaseRecord] = {}
+        self.files: dict[tuple[str, str], bytes] = {}
         self.healthy = True
 
     @classmethod
@@ -119,3 +131,83 @@ class MemoryStore:
                 return False
             challenge.used_at = used_at
             return True
+
+    def set_order_status(self, order_id: str, status: str) -> None:
+        with self._lock:
+            if order_id in self.orders:
+                self.orders[order_id].status = status
+
+    def save_claim_images(self, claim_id: str, images: list[bytes]) -> list[str]:
+        paths = [f"{claim_id}/{index}.jpg" for index in range(len(images))]
+        with self._lock:
+            for path, data in zip(paths, images, strict=True):
+                self.files[("claim-images", path)] = data
+        return paths
+
+    def signed_urls(self, paths: list[str], expires_seconds: int = 600) -> dict[str, str]:
+        return {
+            path: f"memory://claim-images/{path}" for path in paths if ("claim-images", path) in self.files
+        }
+
+    def download_images(self, bucket: str, paths: list[str]) -> list[bytes]:
+        try:
+            return [self.files[(bucket, path)] for path in paths]
+        except KeyError as exc:
+            raise StoreUnavailableError(f"Thiếu ảnh {exc}") from exc
+
+    def public_url(self, bucket: str, path: str) -> str:
+        return f"memory://{bucket}/{path}"
+
+    def insert_claim(self, claim: ClaimRecord) -> None:
+        with self._lock:
+            self.claims[claim.claim_id] = copy.deepcopy(claim)
+
+    def _with_seller(self, claim: ClaimRecord) -> ClaimRecord:
+        result = copy.deepcopy(claim)
+        order = self.orders.get(claim.order_id)
+        result.seller_id = order.seller_id if order else None
+        return result
+
+    def get_claim(self, claim_id: str) -> ClaimRecord | None:
+        claim = self.claims.get(claim_id)
+        return self._with_seller(claim) if claim else None
+
+    def list_claims(self, query: ClaimQuery) -> tuple[list[ClaimRecord], int]:
+        claims = [self._with_seller(claim) for claim in self.claims.values()]
+        filters = {
+            "buyer_id": query.buyer_id,
+            "seller_id": query.seller_id,
+            "status": query.status,
+            "seller_decision": query.seller_decision,
+            "order_id": query.order_id,
+            "source": query.source,
+        }
+        for attribute, value in filters.items():
+            if value:
+                claims = [claim for claim in claims if getattr(claim, attribute) == value]
+        claims.sort(key=lambda claim: claim.submitted_at, reverse=True)
+        claims.sort(key=lambda claim: (claim.score is None, claim.score or 0))
+        return claims[query.offset : query.offset + query.limit], len(claims)
+
+    def decide_claim(
+        self, claim_id: str, decision: str, note: str | None, decided_by: str, decided_at: datetime
+    ) -> bool:
+        with self._lock:
+            claim = self.claims.get(claim_id)
+            if claim is None or claim.status != "pending_review":
+                return False
+            claim.status = decision
+            claim.seller_decision = decision
+            claim.seller_note = note
+            claim.decided_by = decided_by
+            claim.decided_at = decided_at
+            return True
+
+    def count_claims_since(self, since: datetime) -> int:
+        return sum(1 for claim in self.claims.values() if claim.submitted_at >= since)
+
+    def list_demo_cases(self) -> list[DemoCaseRecord]:
+        return sorted(self.demo_cases.values(), key=lambda case: (case.sort_order, case.case_id))
+
+    def get_demo_case(self, case_id: str) -> DemoCaseRecord | None:
+        return self.demo_cases.get(case_id)

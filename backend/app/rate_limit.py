@@ -53,3 +53,7 @@ def client_ip(request: Request) -> str:
 
 # v1.2: đăng nhập tối đa 10 lượt mỗi IP mỗi 15 phút.
 login_limiter = RateLimiter(max_requests=10, window_seconds=15 * 60)
+# v1.2: tạo thử thách 30 lượt mỗi IP mỗi giờ; thẩm định (kể cả demo) 10 lượt mỗi IP mỗi giờ.
+challenge_limiter = RateLimiter(max_requests=30, window_seconds=60 * 60)
+verify_limiter = RateLimiter(max_requests=10, window_seconds=60 * 60)
+ALL_LIMITERS = (login_limiter, challenge_limiter, verify_limiter)

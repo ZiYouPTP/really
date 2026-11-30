@@ -13,7 +13,7 @@ from app.auth.tokens import issue_token
 from app.auth.users import DEMO_USERS
 from app.config import Settings, get_settings
 from app.main import app
-from app.rate_limit import login_limiter
+from app.rate_limit import ALL_LIMITERS, challenge_limiter, verify_limiter
 from app.storage import MemoryStore, get_store
 
 TEST_SETTINGS = Settings(
@@ -119,14 +119,19 @@ def listing() -> list[bytes]:
 @pytest.fixture
 def anon_client(store: MemoryStore, nova: FakeNova, listing: list[bytes]):
     """Client chưa đăng nhập; Store, Settings, Nova và ảnh shop được thay bằng bản test."""
-    login_limiter.reset()
+    for limiter in ALL_LIMITERS:
+        limiter.reset()
+    # Test tạo nhiều thử thách liên tiếp; giới hạn theo IP có test riêng.
+    challenge_limiter.max_requests, verify_limiter.max_requests = 10_000, 10_000
     app.dependency_overrides[get_store] = lambda: store
     app.dependency_overrides[get_settings] = lambda: TEST_SETTINGS
     app.dependency_overrides[get_nova_client] = lambda: nova
     app.dependency_overrides[get_reference_loader] = lambda: lambda urls: list(listing)
     yield TestClient(app)
     app.dependency_overrides.clear()
-    login_limiter.reset()
+    challenge_limiter.max_requests, verify_limiter.max_requests = 30, 10
+    for limiter in ALL_LIMITERS:
+        limiter.reset()
 
 
 @pytest.fixture

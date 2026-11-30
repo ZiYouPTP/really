@@ -2,15 +2,15 @@
 
 FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy trên AWS Lambda ở `ap-southeast-1` qua Lambda Web Adapter. Mọi đường dẫn có tiền tố `/api/v1`. Dữ liệu nằm ở Supabase (Postgres + Storage).
 
-## Trạng thái (AI-02)
+## Trạng thái (BE-05)
 
 | Endpoint | Trạng thái |
 | --- | --- |
 | `GET /api/v1/health` | Truy vấn DB thật: `db` là `ok`, hoặc trả 503 với `db: "error"` |
 | `POST /api/v1/auth/login`, `GET /api/v1/auth/me` | 3 tài khoản demo, token JWT HS256 hạn 12 giờ; sai mật khẩu trả 401 `invalid_credentials`; quá 10 lần trong 15 phút từ một IP trả 429 `rate_limited` |
 | `GET /api/v1/orders`, `GET /api/v1/orders/{id}` | Lọc theo vai: người mua thấy đơn của mình, người bán thấy đơn của shop mình, admin thấy tất cả và lọc được `buyer_id`, `seller_id`. Hỗ trợ `status`, `q` (mã đơn, sản phẩm, shop, phân loại), `page`, `page_size` ≤ 50. `image_url` còn `null` vì chưa có ảnh sản phẩm |
-| `POST /api/v1/challenge` | Chỉ người mua, chỉ đơn của chính họ. Lưu ở bảng `challenges` (trả 201); kiểm tra đơn tồn tại và còn trong hạn khiếu nại; vô hiệu thử thách cũ chưa dùng của cùng đơn |
-| `POST /api/v1/verify-claim` | Kiểm tra đúng 3 ảnh (giải mã được, ≤ 40 MP); đánh dấu thử thách đã dùng một cách nguyên tử trong DB; chấm 5 tín hiệu thật bằng Amazon Nova (xem mục AI). **Chưa lưu** ảnh và khiếu nại, `evidence[].url` còn `null` (BE-05) |
+| `POST /api/v1/challenge` | 30 lượt mỗi IP mỗi giờ. Chỉ người mua, chỉ đơn của chính họ. Lưu ở bảng `challenges` (trả 201); kiểm tra đơn tồn tại và còn trong hạn khiếu nại; vô hiệu thử thách cũ chưa dùng của cùng đơn |
+| `POST /api/v1/verify-claim` | Kiểm tra đúng 3 ảnh (giải mã được, ≤ 40 MP); đánh dấu thử thách đã dùng một cách nguyên tử trong DB; chấm 5 tín hiệu thật bằng Amazon Nova (xem mục AI). Lưu 3 ảnh vào bucket riêng tư `claim-images` (song song với lúc gọi mô hình), lưu `claims` và `claim_signals`, đơn chuyển sang `return_review`; `evidence[].url` là URL ký hạn 10 phút. Mô hình lỗi: khiếu nại lưu `failed`, trả 503, đơn giữ `delivered`. Trần 300 lần thẩm định mỗi ngày (giờ Việt Nam); 10 lượt mỗi IP mỗi giờ |
 | Định dạng lỗi | Theo v1.2: `{"error": {"code", "message", "details", "request_id"}}` + header `X-Request-ID` |
 | `POST /api/v1/verify-claim` (quyền) | Chỉ người mua đã tạo thử thách |
 | Tạo đơn, khiếu nại, quyết định người bán, demo, đánh giá | **Chưa có** |
@@ -117,7 +117,8 @@ Xem [`.env.example`](.env.example). Không commit `.env` hay giá trị khóa th
 | `app/storage/` | `Store` (giao diện), `SupabaseStore` (thật), `MemoryStore` (test, chạy thử) |
 | `app/services/challenges.py` | Tạo và dùng thử thách (hạn 120 giây + 15 giây trễ tải, dùng một lần) |
 | `app/services/images.py` | Kiểm tra số lượng, định dạng, dung lượng ảnh |
-| `app/services/verification.py` | Ghép kết quả AI thành `Claim` |
+| `app/services/verification.py` | Dựng đầu vào cho pipeline AI |
+| `app/services/claims.py` | Thẩm định rồi lưu ảnh và khiếu nại; chuyển bản ghi thành `Claim` |
 | `app/ai/bedrock.py` | Gọi Nova qua Converse API (hạn 8 giây, thử lại 1 lần) |
 | `app/ai/pipeline.py` | 5 tín hiệu, điểm, kết luận, quy tắc an toàn |
 | `app/ai/prompts.py` | Lời nhắc cho Nova |
