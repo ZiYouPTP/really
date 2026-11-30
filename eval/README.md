@@ -36,7 +36,7 @@ Cần backend có quyền gọi Bedrock (Lambda, hoặc máy có khóa AWS) và 
 ```powershell
 cd backend
 $env:ADMIN_KEY = "<khóa admin>"
-.venv\Scripts\python ..\evalun_eval.py --base-url https://<function-url>/api/v1
+.venv\Scripts\python ..\eval\run_eval.py --base-url https://<function-url>/api/v1
 ```
 
 Script in từng ca, độ chính xác theo nhóm, thời gian trung bình và ghi `eval/RESULTS.md` (ma trận nhầm lẫn, điểm 5 tín hiệu từng ca) để đưa vào slide. Chạy một phần: `--only bowl glass`.
