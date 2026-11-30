@@ -99,7 +99,41 @@ docker build -t that-khong-backend .
 docker run --rm -p 8080:8080 --env-file .env that-khong-backend
 ```
 
-Trên Lambda: tạo function từ image trong ECR, chọn role `hackathon-bedrock-lambda`, bộ nhớ 1024 MB, timeout 30 giây, bật Function URL (xem INF-04 trong kế hoạch). Không đặt `STORE_BACKEND=memory` trên Lambda.
+## Đang chạy trên AWS Lambda (INF-04)
+
+URL cho frontend: `NEXT_PUBLIC_API_BASE_URL=https://5tbnqqrvn23tvvdz43yybltl5u0fjssg.lambda-url.ap-southeast-1.on.aws/api/v1`
+
+| Mục | Giá trị |
+| --- | --- |
+| Function | `that-khong-api`, ap-southeast-1, Python 3.12 x86_64, 1024 MB, timeout 30 giây |
+| Role | `hackathon-bedrock-lambda` (Bedrock, log); không có khóa AWS trong biến môi trường |
+| Handler | `run.sh`, layer `arn:aws:lambda:ap-southeast-1:753240598075:layer:LambdaAdapterLayerX86:30`, `AWS_LAMBDA_EXEC_WRAPPER=/opt/bootstrap`, `AWS_LWA_READINESS_CHECK_PROTOCOL=tcp` |
+| Function URL | Auth `NONE`; CORS do app xử lý (không bật CORS của Function URL) |
+| Mô hình | `BEDROCK_MODEL_ID=apac.amazon.nova-pro-v1:0` |
+
+Tài khoản sandbox không tạo được khóa CLI trên máy, nên deploy qua **CloudShell** trên console:
+
+1. Đóng gói (trên máy, cần Docker):
+
+   ```powershell
+   cd backend
+   docker run --rm -v "${PWD}:/src" public.ecr.aws/docker/library/python:3.12-slim python /src/deploy/build_zip.py
+   ```
+
+2. Mở CloudShell (ap-southeast-1) → Actions → Upload file → chọn `backend\deploy\dist\that-khong-lambda.zip`.
+3. Trong CloudShell:
+
+   ```bash
+   aws lambda update-function-code --function-name that-khong-api --zip-file fileb://$HOME/that-khong-lambda.zip
+   ```
+
+Biến môi trường bí mật (`SUPABASE_*`, `TOKEN_SECRET`, `DEMO_*_PASSWORD`, `ADMIN_KEY`) đặt trên console: Lambda → `that-khong-api` → Configuration → Environment variables. Đổi biến bằng CLI phải gửi đủ mọi biến, vì `--environment` thay toàn bộ. Không đặt `STORE_BACKEND=memory` trên Lambda.
+
+Kiểm tra sau khi deploy:
+
+```powershell
+curl.exe --ssl-no-revoke https://5tbnqqrvn23tvvdz43yybltl5u0fjssg.lambda-url.ap-southeast-1.on.aws/api/v1/health
+```
 
 ## Biến môi trường
 

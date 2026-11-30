@@ -279,3 +279,35 @@ def test_verify_claim_model_failure_is_503(client: TestClient, nova) -> None:
     )
     assert res.status_code == 503
     assert res.json()["error"]["code"] == "verification_unavailable"
+
+
+def test_gesture_seen_only_in_code_photo_counts() -> None:
+    result, _ = run({"gesture_image1": "none", "gesture_image2": "ok_sign"})
+    assert signal(result, "challenge").score == 100
+    assert result.verdict == "TRUSTED"
+
+
+def test_wrong_gesture_in_both_photos_fails() -> None:
+    result, _ = run({"gesture_image1": "fist", "gesture_image2": "fist"})
+    assert result.verdict == "NEED_MORE_EVIDENCE"
+
+
+def test_finger_count_rescues_sideways_v_sign() -> None:
+    result, _ = run(
+        {
+            "gesture_image1": "open_palm",
+            "gesture_image2": "fist",
+            "fingers_image1": 2,
+            "fingers_image2": None,
+        },
+        gesture="Giơ 2 ngón tay chữ V",
+    )
+    assert signal(result, "challenge").score == 100
+
+
+def test_finger_count_does_not_rescue_wrong_gesture() -> None:
+    result, _ = run(
+        {"gesture_image1": "fist", "gesture_image2": "fist", "fingers_image1": 0, "fingers_image2": True},
+        gesture="Giơ 2 ngón tay chữ V",
+    )
+    assert result.verdict == "NEED_MORE_EVIDENCE"

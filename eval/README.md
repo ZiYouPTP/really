@@ -43,7 +43,7 @@ Script in từng ca, độ chính xác theo nhóm, thời gian trung bình và g
 
 ## Đã kiểm (DATA-01, 30/11)
 
-- `real-bowl-723`: mã đúng là 723 (số 2 viết có vòng ở chân, dễ đọc nhầm thành 713). Ảnh [0] cắt lại sát chỗ mẻ.
+- `real-bowl-723`: mã đúng là 713 (người chụp xác nhận; thư mục giữ tên cũ). Ảnh [0] cắt lại sát chỗ mẻ.
 - `weak-bake-blur`, `weak-glass-blur`: không đọc được mã ở độ phân giải gốc; ca Tipo nhận ra cử chỉ chữ V, ca ly không nhận ra cử chỉ.
 - `real-glass-549`: ảnh [2] (IMG_0993) ghi mã 305, không phải 549, nên chuyển sang nhóm `missing`.
 - Ảnh [0] của 23 ca còn lại: vết hỏng đều nằm trong khung, giữ nguyên.

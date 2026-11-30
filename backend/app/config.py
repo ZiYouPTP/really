@@ -33,7 +33,8 @@ class Settings(BaseSettings):
 
     # Dùng từ AI-01 trở đi.
     bedrock_region: str = "ap-southeast-1"
-    bedrock_model_id: str = "apac.amazon.nova-lite-v1:0"
+    # Nova Pro nhận cử chỉ tay tốt hơn Nova Lite rõ rệt (eval/RESULTS.md: 15/19 so với 11/19 ca thật).
+    bedrock_model_id: str = "apac.amazon.nova-pro-v1:0"
     # Hợp đồng v1.2: mô hình quá 8 giây thì trả verification_unavailable (thử lại 1 lần nếu lỗi tạm thời).
     bedrock_timeout_seconds: float = 8.0
 

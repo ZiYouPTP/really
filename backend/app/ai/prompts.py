@@ -34,6 +34,9 @@ Return exactly this JSON (no markdown):
   "code_image2": "<the 3 handwritten digits on the paper card in image 2, or null>",
   "code_other": "<the 3 handwritten digits on a paper card in image 0 or 1, or null>",
   "gesture_image1": "thumbs_up" | "ok_sign" | "fist" | "v_sign" | "open_palm" | "other" | "none",
+  "gesture_image2": "thumbs_up" | "ok_sign" | "fist" | "v_sign" | "open_palm" | "other" | "none",
+  "fingers_image1": <number of fingers (thumb included) clearly extended on the hand in image 1, or null>,
+  "fingers_image2": <same count for the hand in image 2, or null>,
   "angle_image2": "top_down" | "side" | "unclear",
   "same_item_all_images": <0-100, the same physical item appears in all 3 photos>,
   "same_session": <0-100, same place, lighting and moment (background, table, card) across photos>,
@@ -47,8 +50,22 @@ Return exactly this JSON (no markdown):
   "instruction_text_seen": true | false
 }}
 Boxes are normalized 0-1 with origin top-left: code_box is the paper card in image 2, damage_box is the
-damage in image 0. "top_down" means the camera looks straight down at the item; "side" means the photo
-is taken from the side or at an oblique angle."""
+damage in image 0.
+
+Hand gestures (look carefully at the human hand in that image; the hand may be partly cut off, rotated,
+or seen from above):
+- "thumbs_up": fingers curled into the palm with the thumb sticking out (up or sideways)
+- "ok_sign": thumb tip touching the index finger tip to form a circle, other fingers extended
+- "fist": all fingers and the thumb curled into a closed hand, no finger sticking out
+- "v_sign": exactly two fingers (index and middle) extended, apart or held together side by side,
+  pointing up or sideways; the other fingers and the thumb are folded
+- "open_palm": all five fingers extended, palm open
+If a hand is visible, pick the closest of these five; use "other" only for a clearly different gesture
+and "none" only when no hand is visible.
+
+Angle of image 2: "top_down" when the camera is above the item looking down so the table top fills the
+background and the item is seen from above (you see its opening or top surface); "side" when the camera
+is roughly level with the item or at an oblique angle so the wall or the item's side is visible."""
 
 PRODUCT_PROMPT = """The first {listing_count} photo(s) are the seller's listing photos of the product
 "{product}". The last 2 photos were taken by the buyer for a refund claim.
