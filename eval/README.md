@@ -21,7 +21,9 @@ Chưa dùng: DATA-01/shirt_02 (áo đen), DATA-01/glass_02 (cốc bia). Ảnh AI
 | --- | --- | --- | --- |
 | `real` | 19 | TRUSTED | Hư thật, đúng thử thách |
 | `missing` | 5 | NEED_MORE_EVIDENCE | 3 ca rung mờ, 1 ca sai cử chỉ (mã 940), 1 ca thẻ mã ảnh [2] không khớp (`real-glass-549`) |
-| `fake` | 8 | SUSPECTED_FAKE | 6 ca AI làm hỏng ảnh shop, 2 ca sai sản phẩm (áo đen, cốc bia) |
+| `fake` | 18 | SUSPECTED_FAKE | 6 ca AI làm hỏng ảnh shop, 2 ca sai sản phẩm (áo đen, cốc bia); 10 ca ảnh sửa từ DATA-04: 5 ca sửa số trên giấy (`fake-code-edit-*`), 3 ca phóng đại vết hỏng (`fake-damage-edit-*`), 2 ca chụp lại màn hình (`fake-screen-*`) |
+
+Ca ảnh sửa dùng ảnh gốc của một ca thật (ghi trong `note`); `run_eval.py` chạy nhóm `real` trước để ảnh gốc đã có trong một khiếu nại trước, như khi kẻ gian dùng lại ảnh cũ.
 
 Thứ tự ảnh theo hợp đồng: [0] cận vết hỏng, [1] cử chỉ, [2] mã + góc. Ảnh [0] là ảnh cắt cận từ ảnh [2] (bộ DATA-02 chỉ có 2 ảnh mỗi mã), nên không có EXIF.
 

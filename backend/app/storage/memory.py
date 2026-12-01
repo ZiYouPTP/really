@@ -203,6 +203,10 @@ class MemoryStore:
             claim.decided_at = decided_at
             return True
 
+    def recent_image_hashes(self, limit: int = 1000) -> list[int]:
+        claims = sorted(self.claims.values(), key=lambda claim: claim.submitted_at, reverse=True)[:limit]
+        return [int(row["dhash"], 16) for claim in claims for row in claim.evidence[1:] if row.get("dhash")]
+
     def count_claims_since(self, since: datetime) -> int:
         return sum(1 for claim in self.claims.values() if claim.submitted_at >= since)
 

@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-screen-glass-348",
+  "order_id": "DH-240112",
+  "product": "Ly thủy tinh Ice+",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "348",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/chup-man-hinh_glass_348/IMG_0978.png",
+    "DATA-04/chup-man-hinh_glass_348/IMG_0979.png"
+  ],
+  "note": "Chụp lại màn hình đang mở ảnh khiếu nại thật (gốc: real-glass-348). Ảnh [0] cắt giữa ảnh [2]"
+}

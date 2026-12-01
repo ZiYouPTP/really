@@ -57,7 +57,9 @@ def load_cases(only: list[str]) -> list[dict]:
             continue
         meta["dir"] = meta_path.parent
         cases.append(meta)
-    return cases
+    # Ca thật chạy trước: ca "ảnh cũ bị sửa" cần ảnh gốc đã được gửi ở một khiếu nại trước, như ngoài đời.
+    order = {group: index for index, group in enumerate(GROUPS)}
+    return sorted(cases, key=lambda meta: (order.get(meta["group"], len(GROUPS)), meta["case_id"]))
 
 
 def challenge_for(meta: dict, rng: random.Random) -> tuple[str, str, str]:

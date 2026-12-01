@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-damage-edit-bake-591",
+  "order_id": "DH-240088",
+  "product": "Hộp bánh trứng Tipo",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "591",
+    "gesture": "Giơ 2 ngón tay chữ V",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/phong-dai_bake_591/IMG_0976.png",
+    "DATA-04/phong-dai_bake_591/IMG_0977.png"
+  ],
+  "note": "Ảnh thật bị sửa cho vết hỏng to hơn (gốc: real-bake-591). Ảnh [0] cắt giữa ảnh [2]"
+}

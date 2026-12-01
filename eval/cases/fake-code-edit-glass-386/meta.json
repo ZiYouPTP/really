@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-code-edit-glass-386",
+  "order_id": "DH-240112",
+  "product": "Ly thủy tinh Ice+",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "386",
+    "gesture": "Làm dấu OK",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/doi-ma_glass_704-386/IMG_0968.png",
+    "DATA-04/doi-ma_glass_704-386/IMG_0969.png"
+  ],
+  "note": "Ảnh khiếu nại cũ bị sửa số trên giấy thành mã thử thách mới (gốc: real-glass-704). Ảnh [0] cắt giữa ảnh [2]"
+}

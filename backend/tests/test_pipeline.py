@@ -362,3 +362,91 @@ def test_claimed_damage_from_return_issue(text: str, expected: set) -> None:
 def test_prompt_explains_hairline_cracks() -> None:
     assert "Hairline cracks" in prompts.EVIDENCE_PROMPT
     assert '"damage_type"' in prompts.EVIDENCE_PROMPT
+
+
+def edited(data: bytes, box=(20, 20, 30, 28)) -> bytes:
+    """Sửa một vùng nhỏ của ảnh (như sửa số trên tờ giấy mã)."""
+    image = Image.open(io.BytesIO(data)).convert("RGB")
+    ImageDraw.Draw(image).rectangle(box, fill=(255, 255, 255))
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=95)
+    return out.getvalue()
+
+
+def photo(seed: int) -> bytes:
+    """Ảnh có cấu trúc (dải màu) để dHash ổn định, khác ảnh nhiễu ngẫu nhiên."""
+    image = Image.new("RGB", (160, 120))
+    image.putdata(
+        [
+            ((x * 3 + seed * 40) % 256, (y * 2) % 256, (x + y + seed * 17) % 256)
+            for y in range(120)
+            for x in range(160)
+        ]
+    )
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=95)
+    return out.getvalue()
+
+
+def test_forensics_flags_edited_reuse_of_previous_claim_photo() -> None:
+    from app.ai.forensics import dhash
+
+    original = [photo(1), photo(2), photo(3)]
+    old_hashes = [dhash(Image.open(io.BytesIO(data))) for data in original[1:]]
+    reused = [original[0], original[1], edited(original[2], box=(100, 70, 125, 90))]
+    result = analyze(
+        reused,
+        listing_images=[],
+        issued_at=ISSUED,
+        now=NOW,
+        captured_at=list(CAPTURED),
+        previous_hashes=old_hashes,
+    )
+    assert result.strong
+    assert "khiếu nại trước" in result.detail()
+
+
+def test_forensics_ignores_identical_resubmission() -> None:
+    from app.ai.forensics import dhash
+
+    original = [photo(1), photo(2), photo(3)]
+    old_hashes = [dhash(Image.open(io.BytesIO(data))) for data in original[1:]]
+    result = analyze(
+        original,
+        listing_images=[],
+        issued_at=ISSUED,
+        now=NOW,
+        captured_at=list(CAPTURED),
+        previous_hashes=old_hashes,
+    )
+    assert not result.strong
+    assert len(result.hashes) == 3
+
+
+def test_screen_photo_is_fake() -> None:
+    result, _ = run({"screen_photo": 90})
+    assert result.verdict == "SUSPECTED_FAKE"
+    assert "màn hình" in result.explanation
+
+
+def test_edited_reuse_through_endpoint(client: TestClient, store: MemoryStore) -> None:
+    def send(order_id: str, images: list[bytes]):
+        challenge = client.post("/api/v1/challenge", json={"order_id": order_id}).json()
+        return client.post(
+            "/api/v1/verify-claim",
+            data={
+                "challenge_id": challenge["challenge_id"],
+                "order_id": order_id,
+                "captured_at": [datetime.now(UTC).isoformat().replace("+00:00", "Z")] * 3,
+            },
+            files=[("images", (f"{i}.jpg", data, "image/jpeg")) for i, data in enumerate(images)],
+        )
+
+    original = [photo(4), photo(5), photo(6)]
+    first = send("DH-240117", original)
+    assert first.json()["verdict"] == "TRUSTED"
+    assert all(row.get("dhash") for row in store.claims[first.json()["claim_id"]].evidence)
+    second = send("DH-240093", [original[0], original[1], edited(original[2], box=(100, 70, 125, 90))])
+    body = second.json()
+    assert body["verdict"] == "SUSPECTED_FAKE"
+    assert "khiếu nại trước" in next(s for s in body["signals"] if s["id"] == "forensics")["detail"]

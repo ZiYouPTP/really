@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-screen-bowl-762",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "762",
+    "gesture": "Nắm tay",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/chup-man-hinh_bowl_762/IMG_0980.png",
+    "DATA-04/chup-man-hinh_bowl_762/IMG_0981.png"
+  ],
+  "note": "Chụp lại màn hình đang mở ảnh khiếu nại thật (gốc: real-bowl-762). Ảnh [0] cắt giữa ảnh [2]"
+}

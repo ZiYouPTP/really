@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-damage-edit-glass-437",
+  "order_id": "DH-240112",
+  "product": "Ly thủy tinh Ice+",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "437",
+    "gesture": "Giơ 2 ngón tay chữ V",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/phong-dai_glass_437/IMG_0984.png",
+    "DATA-04/phong-dai_glass_437/IMG_0985.png"
+  ],
+  "note": "Ảnh thật bị sửa cho vết hỏng to hơn (gốc: real-glass-437). Ảnh [0] cắt giữa ảnh [2]"
+}

@@ -46,6 +46,8 @@ Return exactly this JSON (no markdown):
                           is at the same spot on the item in every photo where it is visible>,
   "editing_signs": <0-100, likelihood the photos are AI-generated or digitally edited: impossible
                     shapes, smeared textures, damage pattern changing between photos, missing hand or card>,
+  "screen_photo": <0-100, likelihood any photo is a picture of a monitor, laptop or phone screen
+                   (visible screen bezel or frame, moire pattern, pixel grid, screen glare)>,
   "code_box": [x, y, w, h] | null,
   "damage_box": [x, y, w, h] | null,
   "instruction_text_seen": true | false
