@@ -4,6 +4,7 @@
   "product": "Bát sứ trắng",
   "group": "real",
   "expected_verdict": "TRUSTED",
+  "difficulty": "easy",
   "challenge": {
     "code": "268",
     "gesture": "Giơ ngón cái",

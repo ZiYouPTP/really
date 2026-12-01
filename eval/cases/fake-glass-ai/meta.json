@@ -4,6 +4,7 @@
   "product": "Ly thủy tinh Ice+",
   "group": "fake",
   "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "medium",
   "challenge": null,
   "description": "",
   "source": [

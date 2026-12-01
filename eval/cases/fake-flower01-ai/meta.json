@@ -4,6 +4,7 @@
   "product": "Hoa mẫu đơn đỏ",
   "group": "fake",
   "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "medium",
   "challenge": null,
   "description": "",
   "source": [

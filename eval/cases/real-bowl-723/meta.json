@@ -4,6 +4,7 @@
   "product": "Bát sứ trắng",
   "group": "real",
   "expected_verdict": "TRUSTED",
+  "difficulty": "hard",
   "challenge": {
     "code": "713",
     "gesture": "Giơ 2 ngón tay chữ V",

@@ -4,6 +4,7 @@
   "product": "Hộp bánh trứng Tipo",
   "group": "missing",
   "expected_verdict": "NEED_MORE_EVIDENCE",
+  "difficulty": "hard",
   "challenge": {
     "code": "940",
     "gesture": "Giơ 2 ngón tay chữ V",

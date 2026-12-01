@@ -4,6 +4,7 @@
   "product": "Bát sứ trắng",
   "group": "fake",
   "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "medium",
   "challenge": null,
   "description": "",
   "source": [
