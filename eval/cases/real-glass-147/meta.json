@@ -4,6 +4,7 @@
   "product": "Ly thủy tinh Ice+",
   "group": "real",
   "expected_verdict": "TRUSTED",
+  "difficulty": "easy",
   "challenge": {
     "code": "147",
     "gesture": "Giơ ngón cái",

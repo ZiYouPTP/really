@@ -4,6 +4,7 @@
   "product": "Hộp bánh trứng Tipo",
   "group": "real",
   "expected_verdict": "TRUSTED",
+  "difficulty": "easy",
   "challenge": {
     "code": "920",
     "gesture": "Giơ ngón cái",

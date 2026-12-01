@@ -4,6 +4,7 @@
   "product": "Bát sứ trắng",
   "group": "real",
   "expected_verdict": "TRUSTED",
+  "difficulty": "medium",
   "challenge": {
     "code": "803",
     "gesture": "Làm dấu OK",

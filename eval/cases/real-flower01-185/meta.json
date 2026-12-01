@@ -4,6 +4,7 @@
   "product": "Hoa mẫu đơn đỏ",
   "group": "real",
   "expected_verdict": "TRUSTED",
+  "difficulty": "medium",
   "challenge": {
     "code": "185",
     "gesture": "Làm dấu OK",

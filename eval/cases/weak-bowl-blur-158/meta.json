@@ -4,6 +4,7 @@
   "product": "Bát sứ trắng",
   "group": "missing",
   "expected_verdict": "NEED_MORE_EVIDENCE",
+  "difficulty": "easy",
   "challenge": {
     "code": "158",
     "gesture": "Nắm tay",

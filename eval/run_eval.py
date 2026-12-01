@@ -29,6 +29,7 @@ VERDICTS = ("TRUSTED", "NEED_MORE_EVIDENCE", "SUSPECTED_FAKE")
 SIGNALS = ("challenge", "product_match", "angle_consistency", "damage_plausibility", "forensics")
 SHORT = {"TRUSTED": "Đáng tin", "NEED_MORE_EVIDENCE": "Cần thêm", "SUSPECTED_FAKE": "Nghi giả"}
 GROUPS = ("real", "missing", "fake")
+LEVELS = ("easy", "medium", "hard")
 EXPECTED = {"real": "TRUSTED", "missing": "NEED_MORE_EVIDENCE", "fake": "SUSPECTED_FAKE"}
 FALLBACK_GESTURE = "Giơ ngón cái"
 FALLBACK_ANGLE = "Chụp nghiêng"
@@ -103,6 +104,7 @@ def run_case(client: httpx.Client, base_url: str, key: str, meta: dict, rng: ran
 
 def summarize(rows: list[dict]) -> dict:
     by_group: dict[str, list[bool]] = defaultdict(list)
+    by_level: dict[tuple[str, str], list[bool]] = defaultdict(list)
     confusion: Counter = Counter()
     latencies = []
     errors = 0
@@ -111,13 +113,17 @@ def summarize(rows: list[dict]) -> dict:
         if "error" in result:
             errors += 1
             by_group[row["group"]].append(False)
+            by_level[(row["group"], row["difficulty"])].append(False)
             continue
-        by_group[row["group"]].append(result["verdict"] == row["expected"])
+        ok = result["verdict"] == row["expected"]
+        by_group[row["group"]].append(ok)
+        by_level[(row["group"], row["difficulty"])].append(ok)
         confusion[(row["expected"], result["verdict"])] += 1
         if result.get("latency_ms") is not None:
             latencies.append(result["latency_ms"])
     return {
         "accuracy": {group: (sum(oks), len(oks)) for group, oks in by_group.items()},
+        "by_level": {key: (sum(oks), len(oks)) for key, oks in by_level.items()},
         "overall": (sum(sum(oks) for oks in by_group.values()), len(rows)),
         "confusion": confusion,
         "latency_avg": statistics.mean(latencies) if latencies else None,
@@ -160,6 +166,11 @@ def render(rows: list[dict], summary: dict, base_url: str) -> str:
         lines.append(f"| `{group}` | {EXPECTED[group]} | {pct(*summary['accuracy'].get(group, (0, 0)))} |")
     lines.append(f"| Tổng | | {pct(*summary['overall'])} |")
     header = " | ".join(SHORT[v] for v in VERDICTS)
+    lines += ["", "## Theo nhóm và độ khó", "", "| Nhóm | " + " | ".join(LEVELS) + " |"]
+    lines.append("| --- |" + " --- |" * len(LEVELS))
+    for group in GROUPS:
+        cells = " | ".join(pct(*summary["by_level"].get((group, level), (0, 0))) for level in LEVELS)
+        lines.append(f"| `{group}` | {cells} |")
     lines += ["", "## Ma trận nhầm lẫn", "", f"| Mong đợi \\ Kết luận | {header} |"]
     lines.append("| --- |" + " --- |" * len(VERDICTS))
     for exp in VERDICTS:
@@ -180,14 +191,15 @@ def render(rows: list[dict], summary: dict, base_url: str) -> str:
         "",
         "## Từng ca",
         "",
-        "| Ca | Nhóm | Mong đợi | Kết luận | Điểm | Thử thách | Sản phẩm | Góc | Vết hỏng | Pháp y | Giây |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Ca | Nhóm | Độ khó | Mong đợi | Kết luận | Điểm | Thử thách | Sản phẩm | Góc | Vết hỏng "
+        "| Pháp y | Giây |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         result = row["result"]
-        head = f"| `{row['case_id']}` | {row['group']} | {SHORT[row['expected']]} |"
+        head = f"| `{row['case_id']}` | {row['group']} | {row['difficulty']} | {SHORT[row['expected']]} |"
         if "error" in result:
-            lines.append(f"{head} lỗi `{result['error']}` |" + " |" * 7)
+            lines.append(f"{head} lỗi `{result['error']}` |" + " |" * 8)
             continue
         signals = result["signals"]
         mark = "" if result["verdict"] == row["expected"] else " (sai)"
@@ -223,6 +235,7 @@ def main() -> int:
                     "case_id": meta["case_id"],
                     "group": meta["group"],
                     "expected": meta["expected_verdict"],
+                    "difficulty": meta.get("difficulty", "medium"),
                     "result": result,
                 }
             )
@@ -235,6 +248,11 @@ def main() -> int:
     for group in GROUPS:
         print(f"{group:8} {pct(*summary['accuracy'].get(group, (0, 0)))}")
     print(f"Tổng     {pct(*summary['overall'])}")
+    for group in GROUPS:
+        cells = "  ".join(
+            f"{level} {pct(*summary['by_level'].get((group, level), (0, 0)))}" for level in LEVELS
+        )
+        print(f"  {group:8} {cells}")
     if summary["latency_avg"] is not None:
         print(f"Thời gian trung bình {summary['latency_avg'] / 1000:.1f} giây")
     out = Path(args.out)
