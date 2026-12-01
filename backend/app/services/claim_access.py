@@ -1,4 +1,4 @@
-"""BE-07: xem khiếu nại theo vai và quyết định của người bán (hợp đồng v1.2, mục 5)."""
+"""Xem khiếu nại theo vai và quyết định của người bán (hợp đồng v1.2, mục 5)."""
 
 from datetime import UTC, datetime
 

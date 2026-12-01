@@ -39,7 +39,7 @@ Mỗi ca có `difficulty` (`run_eval.py` thống kê theo nhóm và độ khó):
 | `medium` | Cử chỉ dễ nhầm (dấu OK, chữ V), ảnh AI sửa từ ảnh shop |
 | `hard` | Chữ số viết tay mơ hồ, sai cử chỉ tinh vi, thẻ mã ở hai ảnh không khớp |
 
-## Chạy đánh giá (AI-05)
+## Chạy đánh giá
 
 Cần backend có quyền gọi Bedrock (Lambda, hoặc máy có khóa AWS) và `ADMIN_KEY` trùng với backend:
 
@@ -51,7 +51,7 @@ $env:ADMIN_KEY = "<khóa admin>"
 
 Script in từng ca, độ chính xác theo nhóm, thời gian trung bình và ghi `eval/RESULTS.md` (ma trận nhầm lẫn, điểm 5 tín hiệu từng ca) để đưa vào slide. Chạy một phần: `--only bowl glass`.
 
-## Đã kiểm (DATA-01, 30/11)
+## Ghi chú dữ liệu
 
 - `real-bowl-723`: mã đúng là 713 (người chụp xác nhận; thư mục giữ tên cũ). Ảnh [0] cắt lại sát chỗ mẻ.
 - `weak-bake-blur`, `weak-glass-blur`: không đọc được mã ở độ phân giải gốc; ca Tipo nhận ra cử chỉ chữ V, ca ly không nhận ra cử chỉ.
@@ -59,7 +59,7 @@ Script in từng ca, độ chính xác theo nhóm, thời gian trung bình và g
 - Ảnh [0] của 23 ca còn lại: vết hỏng đều nằm trong khung, giữ nguyên.
 - Cử chỉ và góc trong mọi `meta.json` khớp `GESTURES`, `ANGLES` của backend (có test).
 
-## Ảnh cần chụp thêm (DATA-04)
+## Ảnh nên chụp thêm
 
 Đặt ở `D:\BTVN\data\DATA-04\<tên-ca>\` đúng 3 ảnh theo thứ tự: `0` cận chỗ hỏng, `1` cử chỉ cạnh món đồ, `2` món đồ kèm tờ giấy ghi mã, chụp theo góc. Viết mã bằng bút đậm. Chụp bằng camera điện thoại (HEIC hay JPEG đều được).
 

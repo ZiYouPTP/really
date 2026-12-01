@@ -1,4 +1,4 @@
-"""AI-02: 5 tín hiệu thật, trọng số cố định 40/25/15/10/10, kết luận theo ngưỡng và quy tắc an toàn.
+"""5 tín hiệu, trọng số cố định 40/25/15/10/10, kết luận theo ngưỡng và quy tắc an toàn.
 
 Hai lần gọi Nova chạy song song (bằng chứng: thử thách, góc, vết hỏng; sản phẩm: so với ảnh shop) để
 mỗi lần thẩm định nằm trong khoảng 15 giây. Pháp y ảnh không dùng mô hình (app/ai/forensics.py).

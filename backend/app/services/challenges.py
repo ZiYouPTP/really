@@ -11,7 +11,7 @@ from app.config import Settings
 from app.errors import ApiError
 from app.storage.base import ChallengeRecord, Store
 
-# Khớp với ảnh thật trong eval/cases (DATA-02): mỗi cử chỉ dễ nhận ra bằng một bàn tay.
+# Khớp với ảnh thật trong eval/cases: mỗi cử chỉ dễ nhận ra bằng một bàn tay.
 GESTURES = (
     "Giơ ngón cái",
     "Làm dấu OK",
@@ -24,9 +24,6 @@ ANGLES = (
     "Chụp từ trên xuống",
     "Chụp nghiêng",
 )
-
-# Giữ tên cũ để các module khác không phải đổi.
-StoredChallenge = ChallengeRecord
 
 
 def iso(dt: datetime) -> str:

@@ -1,4 +1,4 @@
-"""BE-06: GET /demo-cases, POST /demo/{case_id}/verify, POST /eval/verify."""
+"""GET /demo-cases, POST /demo/{case_id}/verify, POST /eval/verify."""
 
 import pytest
 from fastapi.testclient import TestClient

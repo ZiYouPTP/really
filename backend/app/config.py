@@ -15,10 +15,10 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     # Origin dạng biểu thức chính quy, dùng cho URL preview của Vercel.
     cors_origin_regex: str | None = None
-    # Khóa cho /eval/verify (BE-06).
+    # Khóa cho POST /eval/verify; để trống thì endpoint luôn đóng.
     admin_key: str = ""
 
-    # Đăng nhập demo (việc xác thực sau BE-02): khóa ký token và mật khẩu 3 tài khoản demo.
+    # Đăng nhập demo: khóa ký token (tối thiểu 32 ký tự) và mật khẩu 3 tài khoản demo.
     token_secret: str = ""
     token_ttl_hours: int = 12
     demo_buyer_password: str = ""
@@ -31,7 +31,6 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_key: str = ""
 
-    # Dùng từ AI-01 trở đi.
     bedrock_region: str = "ap-southeast-1"
     # Nova Pro nhận cử chỉ tay tốt hơn Nova Lite rõ rệt (eval/RESULTS.md: 15/19 so với 11/19 ca thật).
     bedrock_model_id: str = "apac.amazon.nova-pro-v1:0"
