@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-damage-edit-bowl-659",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "659",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/phong-dai_bowl_659/IMG_0986.png",
+    "DATA-04/phong-dai_bowl_659/IMG_0988.png"
+  ],
+  "note": "Ảnh thật bị sửa cho vết hỏng to hơn (gốc: real-bowl-659). Ảnh [0] cắt giữa ảnh [2]"
+}

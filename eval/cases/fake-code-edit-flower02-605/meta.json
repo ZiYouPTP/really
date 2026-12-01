@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-code-edit-flower02-605",
+  "order_id": "DH-240064",
+  "product": "Hoa bằng lăng tím",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "605",
+    "gesture": "Giơ ngón cái",
+    "angle": "Chụp từ trên xuống"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/doi-ma_flower02_274-605/2a08f9e08f690f37567810.png",
+    "DATA-04/doi-ma_flower02_274-605/87f048493ec0be9ee7d19.png"
+  ],
+  "note": "Ảnh khiếu nại cũ bị sửa số trên giấy thành mã thử thách mới (gốc: real-flower02-274). Ảnh [0] cắt giữa ảnh [2]"
+}

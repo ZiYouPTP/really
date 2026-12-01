@@ -12,6 +12,7 @@ Quy tắc an toàn, áp sau ngưỡng điểm (không quy tắc nào nâng lên 
 4. Ảnh mờ hoặc tối mà không có dấu hiệu pháp y mạnh thì không kết luận gian lận, chỉ NEED_MORE_EVIDENCE
    (yêu cầu chụp lại): ảnh xấu không phải bằng chứng gian lận.
 5. Không thấy vết hỏng thì không được TRUSTED: hoàn tiền phải dựa trên vết hỏng nhìn thấy được.
+6. Ảnh chụp lại từ màn hình thì SUSPECTED_FAKE: người mua phải chụp món đồ thật, không chụp ảnh của ảnh.
 """
 
 from collections.abc import Callable
@@ -40,6 +41,7 @@ LABELS = {
     "forensics": "Pháp y ảnh",
 }
 TRUSTED_MIN = 75
+SCREEN_PHOTO_MIN = 70
 NEED_MORE_MIN = 40
 GESTURE_NAMES = {key: name for name, key in prompts.GESTURE_KEYS.items()}
 ANGLE_NAMES = {key: name for name, key in prompts.ANGLE_KEYS.items()}
@@ -60,6 +62,7 @@ class VerifyInput:
     listing_images: list[bytes] = field(default_factory=list)
     product_applicable: bool = True  # False cho DH-FREE (đồ vật bất kỳ)
     check_capture_time: bool = True  # False khi chạy đánh giá với ảnh chụp sẵn
+    previous_hashes: list[int] = field(default_factory=list)  # dHash ảnh của các khiếu nại gần đây
 
 
 @dataclass
@@ -73,6 +76,7 @@ class VerifyResult:
     suggested_reply: str
     safety_notes: list[str]
     latency_ms: int = 0
+    image_hashes: list[int] = field(default_factory=list)
 
 
 def status_of(score: int) -> str:
@@ -166,6 +170,7 @@ class Evidence:
     damage_type: str
     damage_plausibility: int
     editing_signs: int
+    screen_photo: int
     code_box: Any
     damage_box: Any
     instruction_text: bool
@@ -186,6 +191,7 @@ class Evidence:
             damage_type=choice(data.get("damage_type"), set(DAMAGE_NAMES) | {"none"}, "other"),
             damage_plausibility=clamp(data.get("damage_plausibility")),
             editing_signs=clamp(data.get("editing_signs"), default=50),
+            screen_photo=clamp(data.get("screen_photo")),
             code_box=data.get("code_box"),
             damage_box=data.get("damage_box"),
             instruction_text=data.get("instruction_text_seen") is True,
@@ -411,6 +417,9 @@ def decide(
     if ev.quality != "ok" and not forensics.strong and verdict == "SUSPECTED_FAKE":
         verdict = "NEED_MORE_EVIDENCE"
         notes.append("Ảnh mờ hoặc thiếu sáng nên cần chụp lại")
+    if ev.screen_photo >= SCREEN_PHOTO_MIN and verdict != "SUSPECTED_FAKE":
+        verdict = "SUSPECTED_FAKE"
+        notes.append("Ảnh có vẻ được chụp lại từ màn hình")
     if verdict == "TRUSTED" and not ev.damage_visible:
         verdict = "NEED_MORE_EVIDENCE"
         notes.append("Chưa thấy rõ vết hỏng: chụp cận chỗ hỏng và nghiêng đèn để vết nứt hiện rõ")
@@ -460,6 +469,7 @@ def verify(
             now=now,
             captured_at=inp.captured_at,
             check_capture_time=inp.check_capture_time,
+            previous_hashes=inp.previous_hashes,
         )
         ev = Evidence.parse(evidence_job.result().data)
         product_data = product_job.result().data if product_job else None
@@ -488,4 +498,5 @@ def verify(
         suggested_reply=reply,
         safety_notes=notes,
         latency_ms=int((clock() - started) * 1000),
+        image_hashes=forensics.hashes,
     )

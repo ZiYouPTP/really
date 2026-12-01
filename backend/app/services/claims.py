@@ -11,7 +11,7 @@ from app.config import Settings
 from app.errors import ApiError
 from app.schemas import Claim, Evidence, Region, Signal
 from app.services.challenges import iso
-from app.storage.base import ClaimRecord, SignalRecord, Store
+from app.storage.base import ClaimRecord, SignalRecord, Store, StoreUnavailableError
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +39,10 @@ def check_daily_cap(store: Store, settings: Settings, now: datetime) -> None:
 
 
 def evidence_rows(
-    paths: list[str | None], captured_at: list[str | None], public_urls: list[str] | None = None
+    paths: list[str | None],
+    captured_at: list[str | None],
+    public_urls: list[str] | None = None,
+    hashes: list[int] | None = None,
 ) -> list[dict]:
     rows = []
     for index in range(3):
@@ -50,6 +53,8 @@ def evidence_rows(
         }
         if public_urls and index < len(public_urls):
             row["url"] = public_urls[index]
+        if hashes and index < len(hashes):
+            row["dhash"] = format(hashes[index], "x")  # để phát hiện ảnh cũ bị sửa ở các khiếu nại sau
         rows.append(row)
     return rows
 
@@ -75,6 +80,10 @@ def verify_and_store(
     """
     now = now or datetime.now(UTC)
     check_daily_cap(store, settings, now)
+    try:
+        inp.previous_hashes = store.recent_image_hashes()
+    except StoreUnavailableError:
+        inp.previous_hashes = []  # thiếu dữ liệu so sánh không được chặn việc thẩm định
     claim_id = new_claim_id()
     base = dict(
         claim_id=claim_id,
@@ -112,7 +121,7 @@ def verify_and_store(
         explanation=result.explanation,
         recommended_action=result.recommended_action,
         suggested_reply=result.suggested_reply,
-        evidence=evidence_rows(paths, inp.captured_at, public_urls),
+        evidence=evidence_rows(paths, inp.captured_at, public_urls, result.image_hashes),
         signals=to_signal_records(result),
         latency_ms=result.latency_ms,
     )

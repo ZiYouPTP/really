@@ -369,6 +369,17 @@ class SupabaseStore:
         )
         return len(rows) == 1
 
+    def recent_image_hashes(self, limit: int = 1000) -> list[int]:
+        rows = self._run(
+            self._client.table("claims").select("evidence").order("submitted_at", desc=True).limit(limit)
+        )
+        return [
+            int(item["dhash"], 16)
+            for row in rows
+            for item in (row.get("evidence") or [])[1:]
+            if isinstance(item, dict) and item.get("dhash")
+        ]
+
     def count_claims_since(self, since: datetime) -> int:
         request = (
             self._client.table("claims").select("claim_id", count="exact").gte("submitted_at", _iso(since))

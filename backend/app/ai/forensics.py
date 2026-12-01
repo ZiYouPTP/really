@@ -5,6 +5,8 @@ Frontend chụp qua canvas nên ảnh thật KHÔNG có EXIF; thiếu EXIF vì t
 - Thời điểm chụp (captured_at do app gửi, hoặc EXIF nếu có) sớm hơn lúc cấp thử thách: ảnh có từ trước.
 - Siêu dữ liệu của công cụ tạo hoặc sửa ảnh (C2PA "trainedAlgorithmicMedia", Gemini, Photoshop...).
 - Ảnh gần trùng ảnh shop đăng bán (dHash 256 bit): ảnh lấy lại hoặc sửa từ ảnh của shop.
+- Ảnh gần trùng (nhưng không y hệt) ảnh của một khiếu nại trước: ảnh cũ bị sửa số trên giấy hoặc sửa vết
+  hỏng để qua thử thách mới. Gửi lại y nguyên ảnh cũ thì không cần bắt ở đây vì mã thử thách đã khác.
 - Hai ảnh khiếu nại giống hệt nhau; ảnh PNG (không đến từ camera trong app).
 
 "Dấu hiệu mạnh" (strong) khiến quy tắc an toàn hạ kết luận xuống SUSPECTED_FAKE.
@@ -19,6 +21,9 @@ from PIL import ExifTags, Image, ImageOps
 HASH_SIZE = 16  # 16 x 16 = 256 bit
 # Đo trên eval/: ảnh AI sửa từ ảnh shop cách 70–91 bit, ảnh chụp thật cách ít nhất 101 bit.
 LISTING_DUPLICATE_BITS = 92
+# Đo trên eval/: ảnh bị sửa mã hoặc sửa vết hỏng cách ảnh gốc 4–15 bit; hai ca thật khác nhau cách nhau
+# ít nhất 70 bit. 0 bit là gửi lại y nguyên (ví dụ chạy lại bộ đánh giá).
+EDITED_REUSE_BITS = 40
 SELF_DUPLICATE_BITS = 12
 CLOCK_SKEW = timedelta(seconds=5)
 FUTURE_TOLERANCE = timedelta(minutes=2)
@@ -48,6 +53,7 @@ class Finding:
 class ForensicsResult:
     score: int
     findings: list[Finding] = field(default_factory=list)
+    hashes: list[int] = field(default_factory=list)  # dHash của 3 ảnh, lưu kèm khiếu nại để so lần sau
 
     @property
     def strong(self) -> bool:
@@ -117,6 +123,7 @@ def analyze(
     now: datetime,
     captured_at: list[str | None],
     check_capture_time: bool = True,
+    previous_hashes: list[int] | None = None,
 ) -> ForensicsResult:
     findings: list[Finding] = []
     opened = [_open(data) for data in images]
@@ -147,6 +154,12 @@ def analyze(
         closest = min(distance(h, ref) for h in hashes[1:] for ref in listing_hashes)
         if closest <= LISTING_DUPLICATE_BITS:
             findings.append(Finding(70, "Ảnh gần trùng ảnh shop đăng bán", strong=True))
+    if previous_hashes:
+        near = [distance(h, old) for h in hashes[1:] for old in previous_hashes]
+        if any(0 < d <= EDITED_REUSE_BITS for d in near):
+            findings.append(
+                Finding(70, "Ảnh gần trùng ảnh của một khiếu nại trước nhưng đã bị chỉnh sửa", strong=True)
+            )
 
     # 4. Ảnh khiếu nại trùng nhau, ảnh không đến từ camera
     if any(
@@ -159,4 +172,4 @@ def analyze(
         findings.append(Finding(10, "Có ảnh PNG, không phải ảnh chụp từ camera trong app"))
 
     score = max(0, 100 - sum(finding.penalty for finding in findings))
-    return ForensicsResult(score=score, findings=findings)
+    return ForensicsResult(score=score, findings=findings, hashes=hashes)

@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-code-edit-bake-917",
+  "order_id": "DH-240088",
+  "product": "Hộp bánh trứng Tipo",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "917",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/doi-ma_bake_452-917/IMG_0972.png",
+    "DATA-04/doi-ma_bake_452-917/IMG_0973.png"
+  ],
+  "note": "Ảnh khiếu nại cũ bị sửa số trên giấy thành mã thử thách mới (gốc: real-bake-452). Ảnh [0] cắt giữa ảnh [2]"
+}

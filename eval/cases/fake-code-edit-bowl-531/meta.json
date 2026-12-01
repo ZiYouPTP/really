@@ -1,0 +1,19 @@
+{
+  "case_id": "fake-code-edit-bowl-531",
+  "order_id": "DH-240117",
+  "product": "Bát sứ trắng",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "531",
+    "gesture": "Giơ ngón cái",
+    "angle": "Chụp nghiêng"
+  },
+  "description": "",
+  "source": [
+    "DATA-04/doi-ma_bowl_268-531/IMG_0970.png",
+    "DATA-04/doi-ma_bowl_268-531/IMG_0971.png"
+  ],
+  "note": "Ảnh khiếu nại cũ bị sửa số trên giấy thành mã thử thách mới (gốc: real-bowl-268). Ảnh [0] cắt giữa ảnh [2]"
+}
