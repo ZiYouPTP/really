@@ -308,7 +308,7 @@ export const SEED_ORDERS: Order[] = [
       "Đơn mở phục vụ kiểm thử trực tiếp với đồ vật bất kỳ trên bàn. Tín hiệu khớp sản phẩm gốc chuyển sang Không áp dụng.",
     variant: "Kiểm thử tự do",
     quantity: 1,
-    shop: "REALLY Demo Sandbox",
+    shop: "Really Demo Sandbox",
     shopBadge: "Mall",
     sellerId: "acc_seller_1",
     buyerId: "*",

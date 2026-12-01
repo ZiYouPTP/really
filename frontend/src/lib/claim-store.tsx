@@ -1,6 +1,6 @@
 "use client";
 
-// Kho trạng thái hợp nhất cho toàn bộ hệ thống REALLY!:
+// Kho trạng thái hợp nhất cho toàn bộ hệ thống Really:
 // - UI/session capture state: thử thách hiện tại, slots ảnh camera (chỉ trong bộ nhớ), bước chụp, kết quả hiện tại
 // - Server state (khi isMockApi === false): lấy từ auth-api, orders-api, claims-api, KHÔNG dùng localStorage làm database
 // - Demo-only state (khi isMockApi === true): ủy thác cho mock-store.ts

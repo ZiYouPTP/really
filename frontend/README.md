@@ -1,4 +1,4 @@
-# Frontend: Thật Không? (REALLY!)
+# Frontend: Really
 
 Web app (PWA) chụp xác thực ảnh khiếu nại theo thử thách CAPTCHA ngẫu nhiên, hiển thị 5 tín hiệu thẩm định AI và đồng bộ luồng Người mua / Người bán / Admin.
 

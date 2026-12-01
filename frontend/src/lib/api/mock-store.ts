@@ -512,7 +512,7 @@ export async function mockCreateOrder(input: CreateOrderInput): Promise<Order> {
     description: input.description.trim(),
     variant: input.variant.trim() || "Phiên bản tiêu chuẩn",
     quantity: Math.max(1, input.quantity || 1),
-    shop: input.shop?.trim() || user?.shopName || "REALLY Official Store",
+    shop: input.shop?.trim() || user?.shopName || "Really Official Store",
     shopBadge: input.shopBadge ?? "Star Shop",
     sellerId: input.sellerId || user?.id || "acc_seller_1",
     buyerId: input.buyerId || "*",

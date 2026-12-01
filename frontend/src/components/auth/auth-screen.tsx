@@ -129,7 +129,7 @@ export function AuthScreen() {
 
       {/* Toàn màn hình thoáng trên desktop; dùng flex với cột đăng nhập cố định vừa vặn để hero không bị ép đè chữ */}
       <main className="flex w-full flex-1 flex-col justify-center gap-8 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:gap-8 lg:px-8 lg:py-8 xl:px-10 2xl:gap-12 2xl:px-14">
-        {/* Khối giới thiệu REALLY! + hiệu ứng CAPTCHA: hiện đầu tiên trên cả điện thoại và desktop */}
+        {/* Khối giới thiệu Really + hiệu ứng CAPTCHA: hiện đầu tiên trên cả điện thoại và desktop */}
         <div className="min-w-0 flex-1">
           <ReallyBanner variant="showcase" onScrollToAuth={scrollToAuth} />
         </div>

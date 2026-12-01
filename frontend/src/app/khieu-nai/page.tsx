@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { NewClaimScreen } from "@/components/claim/new-claim-screen";
 
-export const metadata: Metadata = { title: "Yêu cầu hoàn tiền · REALLY!" };
+export const metadata: Metadata = { title: "Yêu cầu hoàn tiền · Really" };
 
 async function ClaimLoader({
   searchParams,

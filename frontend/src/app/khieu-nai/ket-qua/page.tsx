@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ResultView } from "@/components/result/result-view";
 
-export const metadata: Metadata = { title: "Kết quả thẩm định · REALLY!" };
+export const metadata: Metadata = { title: "Kết quả thẩm định · Really" };
 
 async function ResultLoader({
   searchParams,

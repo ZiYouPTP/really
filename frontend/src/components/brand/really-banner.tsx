@@ -230,7 +230,7 @@ export function ReallyBanner({
 
   return (
     <section
-      aria-label="Giới thiệu hệ thống REALLY!"
+      aria-label="Giới thiệu hệ thống Really"
       className="animate-fade-up relative flex min-h-[calc(100dvh-4.5rem)] flex-col justify-between py-3 lg:min-h-0 lg:py-0"
     >
       {/* Tỉ lệ thoáng rõ ràng: xếp dọc ở màn trung bình, xếp ngang cân đối từ xl (1280px+) trở lên */}
