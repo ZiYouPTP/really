@@ -111,7 +111,7 @@ class Signal(BaseModel):
 
 class Evidence(BaseModel):
     image_index: int = Field(ge=0, le=2)
-    # Bản stub (BE-02) chưa lưu ảnh nên url là null; BE-03 trả URL ký hạn 10 phút.
+    # URL ký hạn 10 phút (ảnh riêng tư) hoặc URL công khai (ca demo); null khi không lưu ảnh (đánh giá).
     url: str | None
     captured_at: str | None
 

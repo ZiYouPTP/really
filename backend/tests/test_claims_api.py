@@ -1,4 +1,4 @@
-"""BE-07: GET /claims, GET /claims/{id}, POST /claims/{id}/decision theo vai."""
+"""GET /claims, GET /claims/{id}, POST /claims/{id}/decision theo vai."""
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta

@@ -1,4 +1,4 @@
--- Thật Không? · Migration 002 (DATA-01): thay 6 đơn mẫu bằng sản phẩm thật có ảnh trong eval/products.
+-- Migration 002: thay 6 đơn mẫu bằng sản phẩm thật có ảnh trong eval/products.
 -- Chạy trong Supabase → SQL Editor sau 001_init.sql. Chạy lại an toàn (chỉ UPDATE theo mã đơn).
 --
 -- Không đổi ordered_at, delivered_at, return_deadline, status, buyer_id, seller_id: giữ nguyên

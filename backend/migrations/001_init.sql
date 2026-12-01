@@ -106,7 +106,7 @@ create table if not exists public.claim_signals (
 );
 
 -- ---------------------------------------------------------------------------
--- Ca demo cho trang /thu-ngay (dữ liệu nạp ở DATA-06)
+-- Ca demo cho trang /thu-ngay (nạp bằng scripts/seed_demo_cases.py)
 -- ---------------------------------------------------------------------------
 create table if not exists public.demo_cases (
     case_id           text primary key,

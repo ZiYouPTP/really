@@ -1,7 +1,6 @@
 """Endpoint thẩm định theo docs/api-contract.md (v1.2). Tiền tố /api/v1 gắn ở app/main.py.
 
 /challenge và /verify-claim chỉ cho người mua đã đăng nhập, trên đơn của chính mình.
-Khiếu nại, demo và đánh giá làm ở các việc BE tiếp theo.
 """
 
 from typing import Annotated

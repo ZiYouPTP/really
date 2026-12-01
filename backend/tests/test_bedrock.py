@@ -1,4 +1,4 @@
-"""AI-01: NovaClient với runtime giả, không gọi AWS."""
+"""NovaClient với runtime giả, không gọi AWS."""
 
 import pytest
 from botocore.exceptions import ClientError, ReadTimeoutError

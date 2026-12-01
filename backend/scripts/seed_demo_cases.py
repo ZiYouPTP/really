@@ -1,4 +1,4 @@
-r"""BE-06: nạp ca demo cho trang /thu-ngay từ eval/cases.
+r"""Nạp ca demo cho trang /thu-ngay từ eval/cases.
 
 Tải 3 ảnh mỗi ca lên bucket công khai product-images/demo/<case_id>/ và ghi bảng demo_cases.
 Chạy lại an toàn (ghi đè ảnh, upsert theo case_id).

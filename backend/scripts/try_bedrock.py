@@ -1,4 +1,4 @@
-r"""AI-01: gọi thử Nova thật một lần với ảnh [2] của một ca đánh giá, in mã đọc được và thời gian.
+r"""Gọi thử Nova thật một lần với ảnh [2] của một ca đánh giá, in mã đọc được và thời gian.
 
     .venv\Scripts\python scripts\try_bedrock.py real-bake-305
 

@@ -1,4 +1,4 @@
-"""AI-02: 5 tín hiệu, trọng số, ngưỡng và quy tắc an toàn. Mô hình được thay bằng quan sát cố định."""
+"""5 tín hiệu, trọng số, ngưỡng và quy tắc an toàn. Mô hình được thay bằng quan sát cố định."""
 
 import io
 from datetime import UTC, datetime, timedelta

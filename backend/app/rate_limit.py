@@ -1,7 +1,8 @@
 """Giới hạn lượt theo IP, cửa sổ trượt, giữ trong bộ nhớ.
 
 Trên Lambda mỗi bản chạy giữ bộ đếm riêng, nên giới hạn chỉ gần đúng; đủ để chặn dò mật khẩu
-dồn dập vào một bản chạy. Giới hạn chính xác toàn hệ thống cần bộ đếm trong DB (chưa làm).
+dồn dập vào một bản chạy. Trần toàn hệ thống (300 lần thẩm định mỗi ngày) đếm trong DB
+(services/claims.py).
 """
 
 import math

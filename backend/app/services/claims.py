@@ -1,4 +1,4 @@
-"""BE-05: thẩm định rồi lưu ảnh và khiếu nại; chuyển đổi giữa bản ghi DB và Claim của hợp đồng v1.2."""
+"""Thẩm định rồi lưu ảnh và khiếu nại; chuyển đổi giữa bản ghi DB và Claim của hợp đồng v1.2."""
 
 import logging
 import secrets

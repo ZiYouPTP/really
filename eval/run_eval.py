@@ -1,4 +1,4 @@
-r"""AI-05: chạy toàn bộ ca trong eval/cases qua POST /eval/verify, in bảng kết quả, ghi eval/RESULTS.md.
+r"""Chạy toàn bộ ca trong eval/cases qua POST /eval/verify, in bảng kết quả, ghi eval/RESULTS.md.
 
     cd backend
     .venv\Scripts\python ..\eval\run_eval.py                                   # máy local :8000

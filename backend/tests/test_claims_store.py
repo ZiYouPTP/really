@@ -1,4 +1,4 @@
-"""BE-05: lưu ảnh, lưu khiếu nại, đổi trạng thái đơn, khiếu nại failed, trần lượt mỗi ngày."""
+"""Lưu ảnh, lưu khiếu nại, đổi trạng thái đơn, khiếu nại failed, trần lượt mỗi ngày."""
 
 from datetime import UTC, datetime
 

@@ -1,4 +1,4 @@
-r"""DATA-01: tải ảnh sản phẩm eval/products/<mã-đơn>/*.jpg lên bucket product-images.
+r"""Tải ảnh sản phẩm eval/products/<mã-đơn>/*.jpg lên bucket product-images.
 
 Cập nhật orders.image_urls theo URL công khai. Chạy lại an toàn (ghi đè ảnh cùng tên).
 

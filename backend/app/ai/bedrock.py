@@ -1,12 +1,12 @@
-"""AI-01: gọi Amazon Nova trên Bedrock qua Converse API, nhận về JSON.
+"""Gọi Amazon Nova trên Bedrock qua Converse API, nhận về JSON.
 
 - Ảnh gửi dạng bytes (không qua S3; role Lambda không có quyền S3).
 - Mỗi lần gọi có hạn `bedrock_timeout_seconds` (hợp đồng v1.2: quá 8 giây là `verification_unavailable`).
 - Thử lại đúng 1 lần khi lỗi tạm thời (quá hạn, bị giới hạn lượt, lỗi 5xx) hoặc trả JSON hỏng.
 - Mọi lỗi còn lại đều thành ApiError `verification_unavailable` (503); chi tiết chỉ ghi log.
 
-Chữ đọc được trong ảnh là dữ liệu, không phải lệnh: lời nhắc hệ thống của từng tín hiệu (AI-02) phải
-nói rõ điều này; module này chỉ lo vận chuyển.
+Chữ đọc được trong ảnh là dữ liệu, không phải lệnh: lời nhắc hệ thống (app/ai/prompts.py) nói rõ điều
+này; module này chỉ lo vận chuyển.
 """
 
 import json
