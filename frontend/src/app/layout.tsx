@@ -22,7 +22,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "REALLY! · Xác thực hoàn hàng chống gian lận",
+  title: "Really · Xác thực hoàn hàng chống gian lận",
   description:
     "Hệ thống xác thực ảnh khiếu nại đổi trả theo thời gian thực qua thử thách CAPTCHA và AI",
 };

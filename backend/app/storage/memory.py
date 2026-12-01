@@ -30,7 +30,7 @@ DEMO_ORDER_SEED = (
     ("DH-240064", "Cành hoa bằng lăng tím", "Tím, 1 cành", 30000, 0,
      "NVDIA SHOP", "Star Shop", "flower", 6, ["Héo, úa", "Rụng hoa", "Gãy cành", "Khác"]),
     ("DH-FREE", "Đồ vật bất kỳ", "Chế độ thử cho giám khảo", 0, 0,
-     "Thật Không? Demo", None, "cup", 0, ["Hỏng, vỡ", "Trầy xước", "Khác"]),
+     "Really Demo", None, "cup", 0, ["Hỏng, vỡ", "Trầy xước", "Khác"]),
 )  # fmt: skip
 
 

@@ -192,7 +192,7 @@ export function OrdersScreen({ initialQuery = "" }: { initialQuery?: string }) {
           <ReallyBanner variant="sidebar" defaultOpen={false} />
         </div>
 
-        {/* Bố cục ưu tiên Đơn hàng: cột trái gom REALLY! (mở sẵn mẫu CAPTCHA) + Tài khoản + Bộ lọc */}
+        {/* Bố cục ưu tiên Đơn hàng: cột trái gom Really (mở sẵn mẫu CAPTCHA) + Tài khoản + Bộ lọc */}
         <div className="grid items-start gap-6 lg:grid-cols-12">
           {/* Cột trái (Máy tính) */}
           <aside className="hidden min-w-0 lg:col-span-3 lg:flex lg:flex-col lg:gap-4">

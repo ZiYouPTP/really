@@ -52,7 +52,7 @@ export const SEED_ACCOUNTS: Account[] = [
     password: "admin123",
     name: "Admin Demo BTC",
     role: "admin",
-    shopName: "Ban Tổ Chức · Hệ thống REALLY!",
+    shopName: "Ban Tổ Chức · Hệ thống Really",
   },
 ];
 

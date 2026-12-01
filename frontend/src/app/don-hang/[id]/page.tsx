@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { OrderDetailScreen } from "@/components/orders/order-detail-screen";
 import { DEMO_ORDERS } from "@/lib/orders";
 
-export const metadata: Metadata = { title: "Chi tiết đơn hàng · REALLY!" };
+export const metadata: Metadata = { title: "Chi tiết đơn hàng · Really" };
 
 export function generateStaticParams() {
   return DEMO_ORDERS.map((order) => ({ id: order.id }));

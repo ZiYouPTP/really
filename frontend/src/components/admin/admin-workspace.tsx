@@ -147,7 +147,7 @@ export function AdminWorkspace() {
               Bảng điều phối trình diễn (Demo Controller)
             </p>
             <h1 className="mt-1 text-lg font-semibold text-ink-950 sm:text-xl dark:text-zinc-50">
-              Quản trị dữ liệu giả lập REALLY!
+              Quản trị dữ liệu giả lập Really
             </h1>
             <p className="mt-0.5 text-xs text-ink-600 dark:text-zinc-300">
               Mọi đơn hàng tạo mới hoặc đổi trạng thái tại đây đều ánh xạ trực tiếp sang Trang Người
