@@ -54,6 +54,7 @@ GOOD_EVIDENCE = {
     "same_item_all_images": 90,
     "same_session": 90,
     "damage_visible": True,
+    "damage_type": "chip",
     "damage_plausibility": 85,
     "editing_signs": 5,
     "code_box": [0.6, 0.6, 0.2, 0.15],

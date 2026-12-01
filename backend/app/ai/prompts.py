@@ -41,6 +41,7 @@ Return exactly this JSON (no markdown):
   "same_item_all_images": <0-100, the same physical item appears in all 3 photos>,
   "same_session": <0-100, same place, lighting and moment (background, table, card) across photos>,
   "damage_visible": true | false,
+  "damage_type": "crack" | "chip" | "broken" | "tear" | "stain" | "wilted" | "dent" | "other" | "none",
   "damage_plausibility": <0-100, the damage looks physically real for this material and the damage
                           is at the same spot on the item in every photo where it is visible>,
   "editing_signs": <0-100, likelihood the photos are AI-generated or digitally edited: impossible
@@ -51,6 +52,16 @@ Return exactly this JSON (no markdown):
 }}
 Boxes are normalized 0-1 with origin top-left: code_box is the paper card in image 2, damage_box is the
 damage in image 0.
+
+Damage types: "crack" = a line in the material that has not separated, "chip" = a small piece missing
+from an edge or rim, "broken" = the item is in pieces or a large part is missing, "tear" = ripped fabric
+or packaging, "stain" = dirt or discoloration, "wilted" = drooping, browned or dried petals and leaves,
+"dent" = a crushed or deformed shape, including packaging that is crumpled, creased, bent, squashed
+or torn open (a damaged box or bag counts as visible damage even if the product inside is not shown).
+Hairline cracks in glazed ceramic or glass are thin, sharp lines (darker or brighter than the surface)
+that keep the same position when the view changes; do not mistake
+light reflections, glaze texture or the rim edge for a crack. Set "damage_visible" to false and
+"damage_type" to "none" when you cannot see any damage.
 
 Hand gestures (look carefully at the human hand in that image; the hand may be partly cut off, rotated,
 or seen from above):

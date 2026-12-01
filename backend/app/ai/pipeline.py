@@ -11,6 +11,7 @@ Quy tắc an toàn, áp sau ngưỡng điểm (không quy tắc nào nâng lên 
    dấu hiệu giả (sản phẩm hoặc vết hỏng ở mức fail) thì SUSPECTED_FAKE.
 4. Ảnh mờ hoặc tối mà không có dấu hiệu pháp y mạnh thì không kết luận gian lận, chỉ NEED_MORE_EVIDENCE
    (yêu cầu chụp lại): ảnh xấu không phải bằng chứng gian lận.
+5. Không thấy vết hỏng thì không được TRUSTED: hoàn tiền phải dựa trên vết hỏng nhìn thấy được.
 """
 
 from collections.abc import Callable
@@ -88,6 +89,29 @@ def clamp(value: Any, default: int = 0) -> int:
     return int(round(min(max(number, 0), 100)))
 
 
+# Loại hỏng mô hình trả về -> tên tiếng Việt, và từ khóa nhận ra trong lý do hoặc mô tả của người mua.
+DAMAGE_NAMES = {
+    "crack": "vết nứt",
+    "chip": "vết mẻ",
+    "broken": "vỡ",
+    "tear": "rách",
+    "stain": "bẩn, ố",
+    "wilted": "héo, úa",
+    "dent": "móp, méo",
+    "other": "hỏng khác",
+}
+DAMAGE_WORDS = {
+    "crack": ("nứt",),
+    "chip": ("mẻ", "sứt"),
+    "broken": ("vỡ", "gãy", "bể"),
+    "tear": ("rách", "thủng", "lỗi may"),
+    "stain": ("bẩn", "ố", "dơ"),
+    "wilted": ("héo", "úa", "dập", "rụng"),
+    "dent": ("móp", "méo", "bẹp"),
+}
+# Nhóm loại hỏng dễ lẫn nhau: lệch trong nhóm chỉ trừ nhẹ.
+RELATED_DAMAGE = ({"crack", "chip", "broken"}, {"tear", "dent"}, {"wilted", "stain"})
+
 # Số ngón duỗi (tính cả ngón cái) đặc trưng cho từng cử chỉ; ngón cái và dấu OK dễ lẫn nên không dùng.
 FINGERS_OF = {"v_sign": 2, "open_palm": 5, "fist": 0}
 
@@ -139,6 +163,7 @@ class Evidence:
     same_item: int
     same_session: int
     damage_visible: bool
+    damage_type: str
     damage_plausibility: int
     editing_signs: int
     code_box: Any
@@ -158,6 +183,7 @@ class Evidence:
             same_item=clamp(data.get("same_item_all_images")),
             same_session=clamp(data.get("same_session")),
             damage_visible=data.get("damage_visible") is True,
+            damage_type=choice(data.get("damage_type"), set(DAMAGE_NAMES) | {"none"}, "other"),
             damage_plausibility=clamp(data.get("damage_plausibility")),
             editing_signs=clamp(data.get("editing_signs"), default=50),
             code_box=data.get("code_box"),
@@ -266,12 +292,28 @@ def angle_signal(ev: Evidence) -> Signal:
     )
 
 
-def damage_signal(ev: Evidence) -> Signal:
+def claimed_damage(description: str) -> set[str]:
+    """Loại hỏng người mua nêu trong lý do hoặc mô tả (chữ thường, có dấu)."""
+    text = description.casefold()
+    return {kind for kind, words in DAMAGE_WORDS.items() if any(word in text for word in words)}
+
+
+def damage_signal(ev: Evidence, inp: VerifyInput | None = None) -> Signal:
     score = round(0.6 * ev.damage_plausibility + 0.4 * (100 - ev.editing_signs))
     if not ev.damage_visible:
         score = min(score, 30)
+    claimed = claimed_damage(inp.description) if inp else set()
+    seen = ev.damage_type
+    mismatch = ""
+    if ev.damage_visible and claimed and seen in DAMAGE_NAMES and seen != "other" and seen not in claimed:
+        related = any(seen in group and claimed & group for group in RELATED_DAMAGE)
+        score = max(0, score - (10 if related else 30))
+        said = ", ".join(DAMAGE_NAMES[kind] for kind in sorted(claimed))
+        mismatch = f"Người mua báo {said} nhưng ảnh cho thấy {DAMAGE_NAMES[seen]}"
     if not ev.damage_visible:
         detail = "Không thấy rõ vết hỏng trong ảnh cận"
+    elif mismatch:
+        detail = mismatch
     elif ev.editing_signs >= 60:
         detail = "Vết hỏng có dấu hiệu được tạo hoặc sửa bằng phần mềm"
     elif score >= 75:
@@ -369,6 +411,9 @@ def decide(
     if ev.quality != "ok" and not forensics.strong and verdict == "SUSPECTED_FAKE":
         verdict = "NEED_MORE_EVIDENCE"
         notes.append("Ảnh mờ hoặc thiếu sáng nên cần chụp lại")
+    if verdict == "TRUSTED" and not ev.damage_visible:
+        verdict = "NEED_MORE_EVIDENCE"
+        notes.append("Chưa thấy rõ vết hỏng: chụp cận chỗ hỏng và nghiêng đèn để vết nứt hiện rõ")
     return score, verdict, notes
 
 
@@ -424,7 +469,7 @@ def verify(
         challenge,
         product_signal(product_data if use_product else None, inp),
         angle_signal(ev),
-        damage_signal(ev),
+        damage_signal(ev, inp),
         forensics_signal(forensics),
     ]
     if signals[1].status == "not_applicable":

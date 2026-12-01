@@ -28,10 +28,10 @@ Mỗi lần thẩm định gọi Nova 2 lần song song: một lần đọc bằ
 | `challenge` | 40 | Mã đúng ở ảnh [2] 60 điểm (ở ảnh khác 35), đúng cử chỉ 25, đúng góc 15 (chỉ khi thấy mã). Thiếu mã hoặc sai cử chỉ thì tối đa 50 |
 | `product_match` | 25 | Nova so với tối đa 2 ảnh shop. `DH-FREE` hoặc shop chưa có ảnh: `not_applicable`, chia lại trọng số |
 | `angle_consistency` | 15 | Trung bình "cùng món đồ" và "cùng lần chụp" giữa 3 ảnh |
-| `damage_plausibility` | 10 | 60% độ hợp lý của vết hỏng, 40% ngược với dấu hiệu tạo hoặc sửa ảnh; không thấy vết hỏng thì tối đa 30 |
+| `damage_plausibility` | 10 | 60% độ hợp lý của vết hỏng, 40% ngược với dấu hiệu tạo hoặc sửa ảnh; không thấy vết hỏng thì tối đa 30. Nova phân loại vết hỏng (nứt, mẻ, vỡ, rách, bẩn, héo, móp, khác); lệch với lý do, mô tả của người mua thì trừ 30 (lệch trong cùng nhóm như nứt và mẻ chỉ trừ 10) |
 | `forensics` | 10 | Không dùng mô hình: giờ chụp so với lúc cấp thử thách, siêu dữ liệu AI hoặc phần mềm sửa ảnh, ảnh gần trùng ảnh shop (dHash 256 bit, ngưỡng 92), ảnh trùng nhau, ảnh PNG. Thiếu EXIF không bị trừ vì app chụp qua canvas |
 
-Kết luận theo điểm (TRUSTED ≥ 75, NEED_MORE_EVIDENCE 40–74, SUSPECTED_FAKE < 40), rồi áp quy tắc an toàn: (1) thử thách chưa đạt thì không TRUSTED; (2) pháp y có dấu hiệu mạnh thì SUSPECTED_FAKE; (3) không thấy mã và cử chỉ trong ảnh nét, kèm sản phẩm hoặc vết hỏng ở mức fail, thì SUSPECTED_FAKE; (4) ảnh mờ, tối mà không có dấu hiệu pháp y mạnh thì chỉ NEED_MORE_EVIDENCE.
+Kết luận theo điểm (TRUSTED ≥ 75, NEED_MORE_EVIDENCE 40–74, SUSPECTED_FAKE < 40), rồi áp quy tắc an toàn: (1) thử thách chưa đạt thì không TRUSTED; (2) pháp y có dấu hiệu mạnh thì SUSPECTED_FAKE; (3) không thấy mã và cử chỉ trong ảnh nét, kèm sản phẩm hoặc vết hỏng ở mức fail, thì SUSPECTED_FAKE; (4) ảnh mờ, tối mà không có dấu hiệu pháp y mạnh thì chỉ NEED_MORE_EVIDENCE; (5) không thấy vết hỏng thì không TRUSTED (gợi ý chụp cận và nghiêng đèn). Không quy tắc nào nâng kết luận lên TRUSTED.
 
 Chống chèn lệnh qua ảnh: lời nhắc hệ thống nói chữ trong ảnh là dữ liệu; mô hình không được biết mã, cử chỉ, góc cần có (chỉ đọc mã và chọn từ danh sách cố định); câu trả lời được kiểm theo schema và kẹp về 0–100.
 

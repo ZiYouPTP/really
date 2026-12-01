@@ -311,3 +311,54 @@ def test_finger_count_does_not_rescue_wrong_gesture() -> None:
         gesture="Giơ 2 ngón tay chữ V",
     )
     assert result.verdict == "NEED_MORE_EVIDENCE"
+
+
+def test_no_visible_damage_is_never_trusted() -> None:
+    result, _ = run({"damage_visible": False, "damage_type": "none", "damage_plausibility": 90})
+    assert result.score >= 75  # điểm vẫn cao nhưng quy tắc 5 hạ mức
+    assert result.verdict == "NEED_MORE_EVIDENCE"
+    assert "nghiêng đèn" in result.explanation
+
+
+def test_damage_type_matching_description_keeps_score() -> None:
+    result, _ = run({"damage_type": "dent"}, description="Hộp bị móp")
+    damage = signal(result, "damage_plausibility")
+    assert damage.score >= 75
+    assert "Người mua báo" not in damage.detail
+
+
+def test_unrelated_damage_type_lowers_score() -> None:
+    matched, _ = run({"damage_type": "crack"}, description="Miệng bát bị nứt")
+    mismatched, _ = run({"damage_type": "stain"}, description="Miệng bát bị nứt")
+    assert (
+        signal(mismatched, "damage_plausibility").score == signal(matched, "damage_plausibility").score - 30
+    )
+    assert (
+        signal(mismatched, "damage_plausibility").detail == "Người mua báo vết nứt nhưng ảnh cho thấy bẩn, ố"
+    )
+
+
+def test_related_damage_type_lowers_score_slightly() -> None:
+    matched, _ = run({"damage_type": "crack"}, description="Bát bị nứt")
+    related, _ = run({"damage_type": "chip"}, description="Bát bị nứt")
+    assert signal(related, "damage_plausibility").score == signal(matched, "damage_plausibility").score - 10
+
+
+def test_no_description_skips_damage_comparison() -> None:
+    result, _ = run({"damage_type": "stain"}, description="")
+    assert "Người mua báo" not in signal(result, "damage_plausibility").detail
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("Vỡ, mẻ", {"broken", "chip"}), ("Héo, úa", {"wilted"}), ("Rách, lỗi may", {"tear"}), ("Khác", set())],
+)
+def test_claimed_damage_from_return_issue(text: str, expected: set) -> None:
+    from app.ai.pipeline import claimed_damage
+
+    assert claimed_damage(text) == expected
+
+
+def test_prompt_explains_hairline_cracks() -> None:
+    assert "Hairline cracks" in prompts.EVIDENCE_PROMPT
+    assert '"damage_type"' in prompts.EVIDENCE_PROMPT

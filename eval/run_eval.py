@@ -131,6 +131,18 @@ def pct(ok: int, total: int) -> str:
     return f"{ok}/{total} ({100 * ok / total:.0f}%)" if total else "0/0"
 
 
+NOTES_HEADING = "\n## Ghi chú cho slide"
+
+
+def kept_notes(path: Path) -> str:
+    """Giữ phần ghi chú viết tay (từ mục "Ghi chú cho slide" trở xuống) khi ghi đè kết quả."""
+    if not path.exists():
+        return ""
+    text = path.read_text(encoding="utf-8")
+    index = text.find(NOTES_HEADING)
+    return text[index:] if index >= 0 else ""
+
+
 def render(rows: list[dict], summary: dict, base_url: str) -> str:
     now = datetime.now(VIETNAM).strftime("%H:%M ngày %d/%m/%Y")
     lines = [
@@ -225,7 +237,8 @@ def main() -> int:
     print(f"Tổng     {pct(*summary['overall'])}")
     if summary["latency_avg"] is not None:
         print(f"Thời gian trung bình {summary['latency_avg'] / 1000:.1f} giây")
-    Path(args.out).write_text(render(rows, summary, base_url), encoding="utf-8")
+    out = Path(args.out)
+    Path(args.out).write_text(render(rows, summary, base_url) + kept_notes(out), encoding="utf-8")
     print(f"Đã ghi {args.out}")
     return 0
 
