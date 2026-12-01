@@ -49,6 +49,7 @@ GOOD_EVIDENCE = {
     "code_image2": None,  # FakeNova điền mã của thử thách mới nhất nếu read_code=True
     "code_other": None,
     "gesture_image1": None,
+    "gesture_image2": "none",
     "angle_image2": None,
     "same_item_all_images": 90,
     "same_session": 90,

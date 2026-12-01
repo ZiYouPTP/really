@@ -5,7 +5,7 @@
   "group": "real",
   "expected_verdict": "TRUSTED",
   "challenge": {
-    "code": "723",
+    "code": "713",
     "gesture": "Giơ 2 ngón tay chữ V",
     "angle": "Chụp từ trên xuống"
   },
@@ -14,5 +14,5 @@
     "DATA-02/IMG_0994.HEIC",
     "DATA-02/IMG_0996.HEIC"
   ],
-  "note": "Đã kiểm ảnh gốc IMG_0994, IMG_0996: chữ số giữa là số 2 viết có vòng ở chân, mã là 723 (dễ bị đọc nhầm thành 713). Ảnh [0] cắt lại sát chỗ mẻ ở vành bát"
+  "note": "Mã đúng là 713 (người chụp xác nhận). Thư mục giữ tên cũ real-bowl-723. Ảnh [0] cắt lại sát chỗ mẻ ở vành bát"
 }

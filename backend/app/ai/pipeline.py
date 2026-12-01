@@ -88,6 +88,20 @@ def clamp(value: Any, default: int = 0) -> int:
     return int(round(min(max(number, 0), 100)))
 
 
+# Số ngón duỗi (tính cả ngón cái) đặc trưng cho từng cử chỉ; ngón cái và dấu OK dễ lẫn nên không dùng.
+FINGERS_OF = {"v_sign": 2, "open_palm": 5, "fist": 0}
+
+
+def finger_count(value: Any) -> int | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if 0 <= number <= 5 else None
+
+
 def digits(value: Any) -> str | None:
     if value is None:
         return None
@@ -119,6 +133,8 @@ class Evidence:
     code_image2: str | None
     code_other: str | None
     gesture: str
+    gesture_other: str  # cử chỉ thấy ở ảnh [2] (người mua thường giữ tay trong cả hai ảnh)
+    fingers: tuple[int | None, int | None]  # số ngón đang duỗi ở ảnh [1], [2]
     angle: str
     same_item: int
     same_session: int
@@ -136,6 +152,8 @@ class Evidence:
             code_image2=digits(data.get("code_image2")),
             code_other=digits(data.get("code_other")),
             gesture=choice(data.get("gesture_image1"), {*GESTURE_NAMES, "other", "none"}, "none"),
+            gesture_other=choice(data.get("gesture_image2"), {*GESTURE_NAMES, "other", "none"}, "none"),
+            fingers=(finger_count(data.get("fingers_image1")), finger_count(data.get("fingers_image2"))),
             angle=choice(data.get("angle_image2"), {*ANGLE_NAMES, "unclear"}, "unclear"),
             same_item=clamp(data.get("same_item_all_images")),
             same_session=clamp(data.get("same_session")),
@@ -154,7 +172,12 @@ def challenge_signal(ev: Evidence, inp: VerifyInput) -> tuple[Signal, bool, bool
     expected_angle = prompts.ANGLE_KEYS.get(inp.angle)
     code_ok = ev.code_image2 == inp.code
     code_elsewhere = not code_ok and ev.code_other == inp.code
-    gesture_ok = expected_gesture is not None and ev.gesture == expected_gesture
+    gesture_ok = expected_gesture is not None and (
+        expected_gesture in (ev.gesture, ev.gesture_other)
+        # Mô hình hay gọi sai tên cử chỉ khi tay xoay ngang nhưng đếm ngón khá đúng; chỉ dùng số ngón để
+        # chấp nhận thêm với cử chỉ có số ngón riêng biệt, không dùng để trừ điểm.
+        or FINGERS_OF.get(expected_gesture) in {n for n in ev.fingers if n is not None}
+    )
     angle_ok = expected_angle is not None and ev.angle == expected_angle
 
     score = (60 if code_ok else 35 if code_elsewhere else 0) + (25 if gesture_ok else 0)
