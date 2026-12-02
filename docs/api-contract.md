@@ -67,7 +67,7 @@ Mật khẩu đặt bằng biến môi trường của backend, không ghi trong
 | --- | --- |
 | `POST /auth/login` | 10 lượt mỗi IP mỗi 15 phút |
 | `POST /challenge` | 30 lượt mỗi IP mỗi giờ |
-| `POST /verify-claim`, `POST /demo/{case_id}/verify` | 10 lượt mỗi IP mỗi giờ |
+| `POST /verify-claim`, `POST /demo/{case_id}/verify` | 30 lượt mỗi IP mỗi giờ (trần chung 300 lần mỗi ngày) |
 | Toàn hệ thống | 300 lượt gọi mô hình mỗi ngày; vượt thì trả `verification_unavailable` |
 | `POST /eval/verify` | Không giới hạn theo IP, nhưng tính vào trần 300 lượt/ngày |
 

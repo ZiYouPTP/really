@@ -133,7 +133,7 @@ def anon_client(store: MemoryStore, nova: FakeNova, listing: list[bytes]):
     app.dependency_overrides[get_reference_loader] = lambda: lambda urls: list(listing)
     yield TestClient(app)
     app.dependency_overrides.clear()
-    challenge_limiter.max_requests, verify_limiter.max_requests = 30, 10
+    challenge_limiter.max_requests, verify_limiter.max_requests = 30, 30
     for limiter in ALL_LIMITERS:
         limiter.reset()
 
