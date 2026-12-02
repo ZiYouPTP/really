@@ -13,7 +13,7 @@ Nguồn: [`eval/RESULTS.md`](../eval/RESULTS.md), chạy trên Lambda production
 | Ca thật được hoàn tiền ngay | 15/19 (79%); 4 ca còn lại chỉ bị yêu cầu chụp lại |
 | Đọc đúng mã viết tay | 19/19 ca thật |
 | Thời gian thẩm định trung bình | 2,8 giây (2 lần gọi Nova song song) |
-| Thử thách | Mã 3 số + 1 trong 5 cử chỉ + 1 trong 2 góc, hạn 120 giây, dùng một lần |
+| Thử thách | Mã 3 số + 1 trong 4 cử chỉ + 1 trong 2 góc, hạn 120 giây, dùng một lần |
 
 Câu chuyện chỉnh mô hình (cùng bộ dữ liệu):
 

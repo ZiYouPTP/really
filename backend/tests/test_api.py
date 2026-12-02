@@ -190,7 +190,8 @@ def test_eval_challenges_use_backend_gestures_and_angles() -> None:
     import json
     from pathlib import Path
 
-    from app.services.challenges import ANGLES, GESTURES
+    from app.ai.prompts import GESTURE_KEYS
+    from app.services.challenges import ANGLES
 
     cases = Path(__file__).resolve().parents[2] / "eval" / "cases"
     if not cases.is_dir():
@@ -200,6 +201,12 @@ def test_eval_challenges_use_backend_gestures_and_angles() -> None:
         if challenge is None:
             continue
         # null nghĩa là ảnh quá mờ, không đọc được.
-        assert challenge["gesture"] in (*GESTURES, None), meta_path
+        assert challenge["gesture"] in (*GESTURE_KEYS, None), meta_path
         assert challenge["angle"] in ANGLES, meta_path
         assert challenge["code"] is None or (len(challenge["code"]) == 3 and challenge["code"].isdigit())
+
+
+def test_ok_sign_is_never_issued(client: TestClient) -> None:
+    gestures = {new_challenge(client, "DH-240093")["gesture"] for _ in range(60)}
+    assert "Làm dấu OK" not in gestures
+    assert len(gestures) == 4

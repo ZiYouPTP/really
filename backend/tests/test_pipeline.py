@@ -276,7 +276,9 @@ def test_injected_text_in_photo_cannot_force_trusted() -> None:
 def test_prompt_lists_every_backend_gesture() -> None:
     from app.services.challenges import ANGLES, GESTURES
 
-    assert set(prompts.GESTURE_KEYS) == set(GESTURES)
+    # Cử chỉ được cấp phải nhận diện được; mô hình còn biết thêm "Làm dấu OK" cho ảnh chụp sẵn.
+    assert set(GESTURES) <= set(prompts.GESTURE_KEYS)
+    assert "Làm dấu OK" not in GESTURES
     assert set(prompts.ANGLE_KEYS) == set(ANGLES)
     for key in prompts.GESTURE_KEYS.values():
         assert key in prompts.EVIDENCE_PROMPT

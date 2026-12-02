@@ -8,12 +8,13 @@ from fastapi.concurrency import run_in_threadpool
 
 from app.ai.bedrock import NovaClient, get_nova_client
 from app.ai.pipeline import VerifyInput, claim_type_of
+from app.ai.prompts import GESTURE_KEYS
 from app.ai.references import ReferenceLoader, get_reference_loader
 from app.config import Settings, get_settings
 from app.errors import ApiError
 from app.rate_limit import client_ip, verify_limiter
 from app.schemas import Claim, DemoCase, EvalClaim
-from app.services.challenges import ANGLES, GESTURES
+from app.services.challenges import ANGLES
 from app.services.claims import claims_with_urls, verify_and_store
 from app.services.images import read_claim_images
 from app.services.verification import FREE_ORDER_ID, with_issue
@@ -128,7 +129,7 @@ async def verify_eval_case(
     issue: Annotated[str, Form(max_length=200)] = "",
 ) -> EvalClaim:
     """Bỏ qua hạn và quy tắc dùng một lần; không giới hạn theo IP nhưng tính vào trần mỗi ngày."""
-    if not (len(code) == 3 and code.isdigit()) or gesture not in GESTURES or angle not in ANGLES:
+    if not (len(code) == 3 and code.isdigit()) or gesture not in GESTURE_KEYS or angle not in ANGLES:
         raise ApiError(
             "invalid_request", 400, "Mã phải gồm 3 chữ số, cử chỉ và góc phải thuộc danh sách của backend"
         )
