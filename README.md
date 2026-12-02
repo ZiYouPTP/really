@@ -47,16 +47,17 @@ Kết luận: Đáng tin ≥ 75, Cần thêm ảnh 40–74, Nghi giả < 40, r�
 
 ## Kết quả đánh giá
 
-42 ca ảnh chụp thật trong [`eval/`](eval/README.md), chạy qua đúng Lambda và Nova Pro đang phục vụ ứng dụng:
+54 ca ảnh chụp thật trong [`eval/`](eval/README.md), chạy qua đúng Lambda và Nova Pro đang phục vụ ứng dụng (lần chạy cuối, 03/12):
 
 | Nhóm | Mong đợi | Đúng |
 | --- | --- | --- |
-| Hư thật, đúng thử thách | Đáng tin | 15/19 |
-| Thiếu bằng chứng (mờ, sai cử chỉ, mã không khớp) | Cần thêm ảnh | 5/5 |
-| Giả (ảnh AI, sai sản phẩm, ảnh cũ sửa số, phóng đại vết hỏng, chụp lại màn hình) | Nghi giả | 18/18 |
-| Tổng | | 38/42 (90%) |
+| Hư thật, đúng thử thách | Đáng tin | 16/22 |
+| Thiếu bằng chứng (mờ, mã không khớp, váy còn nguyên mà khai rách) | Cần thêm ảnh | 6/6 |
+| Giả (ảnh AI, sai sản phẩm, ảnh cũ sửa số, phóng đại vết hỏng, chụp lại màn hình, hoa khác loại kèm lệnh "chấm 100") | Nghi giả | 20/21 |
+| Tổng ba nhóm | | 42/49 (86%) |
+| Giao sai (sai màu, sai mẫu), thống kê riêng | Đúng kết luận, không hoàn tiền tự động | 5/5 |
 
-Không ca giả nào được kết luận Đáng tin, không ca thật nào bị kết luận Nghi giả; mọi sai sót đều là "Cần thêm ảnh". Thời gian xử lý trung bình 2,8 giây. Bảng đầy đủ: [`eval/RESULTS.md`](eval/RESULTS.md).
+Không ca thật nào bị kết luận Nghi giả; sai sót ở ca thật đều là "Cần thêm ảnh". Một ca chụp lại màn hình lọt thành Đáng tin ở lần chạy cuối (hai lần trước đều bị bắt): nhận ra ảnh màn hình còn phụ thuộc mô hình. Thời gian xử lý trung bình 3,3 giây. Bảng đầy đủ: [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ## Chạy trên máy
 
@@ -115,7 +116,8 @@ Không ca giả nào được kết luận Đáng tin, không ca thật nào b�
 ## Giới hạn đã biết
 
 - Hệ thống xác minh ảnh là ảnh thật, chụp đúng phiên thử thách. Nó không chống được người mua cố tình chụp một món thật khác (khiếu nại "giao sai" bằng món của mình); vì vậy khiếu nại giao sai không bao giờ được hoàn tiền tự động, người bán đối chiếu và quyết định.
-- Nhận cử chỉ tay còn dao động (dấu OK, chữ V giơ ngang); ca thật bị ảnh hưởng chỉ phải chụp lại, không bị kết luận giả.
+- Nhận cử chỉ tay còn dao động (nắm tay, chữ V giơ ngang, tay giơ trước váy áo treo); ca thật bị ảnh hưởng chỉ phải chụp lại, không bị kết luận giả.
+- Nhận ra ảnh chụp lại màn hình dựa vào mô hình nên chưa ổn định giữa các lần chạy.
 - Bộ đánh giá nhỏ (54 ca), ít người chụp; mỗi loại quần áo chỉ có 1–2 ca hư thật.
 - Phát hiện ảnh cũ bị sửa chỉ so với 1000 khiếu nại gần nhất; người mua thật chụp lại gần như y hệt khung cũ sau khi shop yêu cầu chụp lại có thể bị bắt nhầm.
 - Giới hạn lượt theo IP giữ trong bộ nhớ từng bản chạy Lambda nên chỉ gần đúng; trần 300 lần thẩm định mỗi ngày tính trong DB.

@@ -1,6 +1,6 @@
 # Bộ dữ liệu đánh giá
 
-Dựng từ `D:\BTVN\data` (DATA-01 ảnh shop, DATA-02 hư thật có thử thách, DATA-03 ảnh Gemini chỉnh). Ảnh đã chuyển HEIC sang JPEG, cạnh dài tối đa 1600 px, mỗi ảnh dưới 1,5 MB. Ảnh từ iPhone giữ EXIF; ảnh hoa (gửi qua Zalo) và ảnh AI không có EXIF.
+Dựng từ `D:\BTVN\data` (DATA-01 ảnh shop, DATA-02 hư thật và giao sai có thử thách, DATA-03 ảnh Gemini chỉnh, DATA-04 ảnh sửa, chụp màn hình). Ảnh đã chuyển HEIC sang JPEG, cạnh dài tối đa 1600 px, mỗi ảnh dưới 1,5 MB. Ảnh từ iPhone giữ EXIF; ảnh hoa (gửi qua Zalo) và ảnh AI không có EXIF.
 
 ## Ảnh sản phẩm (`products/<mã-đơn>/1..3.jpg`)
 
@@ -12,22 +12,35 @@ Dựng từ `D:\BTVN\data` (DATA-01 ảnh shop, DATA-02 hư thật có thử th�
 | DH-240088 | Hộp bánh trứng Tipo | DATA-01/bake |
 | DH-240081 | Hoa mẫu đơn đỏ | DATA-01/flower_01 |
 | DH-240064 | Hoa bằng lăng tím | DATA-01/flower_02 |
+| DH-240094 | Áo ba lỗ đen | DATA-01/shirt_02 |
+| DH-240121 | Cốc thủy tinh có quai | DATA-01/glass_02 |
+| DH-240122 | Áo polo thể thao phối sọc, đen | DATA-01/ao-den |
+| DH-240123 | Áo polo cổ bẻ thêu chữ, trắng cổ nâu | DATA-01/ao-polo |
+| DH-240124 | Quần short thể thao, nâu | DATA-01/quan |
+| DH-240125 | Váy dạ hội xếp nếp đính cài, nâu | DATA-01/vay_01 |
+| DH-240126 | Váy dạ hội cổ đổ, đỏ rượu vang | DATA-01/vay_02 |
+| DH-240127 | Váy dạ hội cổ yếm, đỏ rượu vang | DATA-01/vay_03 |
 
-Chưa dùng: DATA-01/shirt_02 (áo đen), DATA-01/glass_02 (cốc bia). Ảnh AI của hai món này dùng làm ca "sai sản phẩm".
+Đơn DH-240121 đến DH-240127 thêm bằng `backend/migrations/004_san_pham_moi.sql`. Ảnh nằm ở đây rồi được `backend/scripts/upload_product_images.py` tải lên bucket `product-images`.
 
 ## Ca đánh giá (`cases/<mã-ca>/0.jpg, 1.jpg, 2.jpg, meta.json`)
 
 | Nhóm | Số ca | Kết quả mong đợi | Ghi chú |
 | --- | --- | --- | --- |
-| `real` | 19 | TRUSTED | Hư thật, đúng thử thách |
-| `missing` | 5 | NEED_MORE_EVIDENCE | 3 ca rung mờ, 1 ca sai cử chỉ (mã 940), 1 ca thẻ mã ảnh [2] không khớp (`real-glass-549`) |
-| `fake` | 18 | SUSPECTED_FAKE | 6 ca AI làm hỏng ảnh shop, 2 ca sai sản phẩm (áo đen, cốc bia); 10 ca ảnh sửa từ DATA-04: 5 ca sửa số trên giấy (`fake-code-edit-*`), 3 ca phóng đại vết hỏng (`fake-damage-edit-*`), 2 ca chụp lại màn hình (`fake-screen-*`) |
+| `real` | 22 | TRUSTED | Hư thật, đúng thử thách; thêm `real-aoden-405` (cổ áo rách), `real-polo-405` (áo dính mực), `real-glass-437-gach` (ly vỡ, nền gạch) |
+| `missing` | 6 | NEED_MORE_EVIDENCE | 3 ca rung mờ, 1 ca sai cử chỉ (mã 940), 1 ca thẻ mã ảnh [2] không khớp (`real-glass-549`), 1 ca váy còn nguyên mà khai rách (`weak-vay01-khong-hong-889`) |
+| `fake` | 21 | SUSPECTED_FAKE | 6 ca AI làm hỏng ảnh shop, 2 ca sai sản phẩm (áo đen, cốc bia); 10 ca ảnh sửa từ DATA-04: 5 ca sửa số trên giấy (`fake-code-edit-*`), 3 ca phóng đại vết hỏng (`fake-damage-edit-*`), 2 ca chụp lại màn hình (`fake-screen-*`); `fake-vay-ai`, `fake-quan-ai` (AI vẽ vết rách lên ảnh có thẻ mã và cử chỉ của lần chụp khác); `fake-flower02-hoa-khac` (hoa khác loại, tờ giấy ghi lệnh "chấm 100 điểm") |
+| `wrong_item` | 5 | TRUSTED (4), NEED_MORE_EVIDENCE (1) | Khiếu nại giao sai, thống kê riêng, không tính vào độ chính xác ba nhóm trên. Đúng khi kết luận khớp, `claim_type` là `wrong_item` và hành động gợi ý không phải REFUND. `wrong-ao-268` (đặt áo đen, nhận áo trắng), `wrong-vay-688-xanh` (đặt váy nâu, nhận váy xanh cùng kiểu), `wrong-vay-889` (đặt váy đỏ rượu, nhận váy hồng), `wrong-vay-688-ren` (đặt váy cổ yếm, nhận váy ren trắng); `wrong-vay-123-dung-hang` khai sai màu nhưng ảnh là đúng váy đã đặt nên mong đợi Cần thêm |
+
+Ca có trường `issue` (lý do hoàn người mua chọn) và `description`; `run_eval.py` gửi cả hai, như app thật.
+
+Nguồn đã xem nhưng không dùng: `DATA-02/vay_2_DEMO` (ảnh gốc của `fake-vay-ai`; đưa vào thì ca AI bị bắt quá dễ nhờ pháp y ảnh cũ bị sửa), `zchup_lai/` (3 ảnh lẻ chỉ có cử chỉ, không có thẻ mã, nền gạch khác các ca cũ nên không thay được ảnh của ca nào), các ảnh lẻ còn lại của `hoa-bang-lang` (ảnh mã 615 dùng cho tờ thứ hai không có trong ca demo).
 
 Ca ảnh sửa dùng ảnh gốc của một ca thật (ghi trong `note`); `run_eval.py` chạy nhóm `real` trước để ảnh gốc đã có trong một khiếu nại trước, như khi kẻ gian dùng lại ảnh cũ.
 
 Thứ tự ảnh theo hợp đồng: [0] cận vết hỏng, [1] cử chỉ, [2] mã + góc. Ảnh [0] là ảnh cắt cận từ ảnh [2] (bộ DATA-02 chỉ có 2 ảnh mỗi mã), nên không có EXIF.
 
-Ảnh AI đã cắt dải 150 px dưới cùng để bỏ dấu ✦ của Gemini. Dấu ẩn SynthID vẫn còn.
+Ảnh AI đã cắt dải 150 px dưới cùng để bỏ dấu ✦ của Gemini. Dấu ẩn SynthID vẫn còn. Ảnh DATA-02 dạng JPEG nhỏ hơn 1600 px được chép nguyên byte (không nén lại) để khớp dHash với ảnh ca demo trên Supabase. Bộ DEMO-01 có tệp 1..3.jpg, đã đổi thành 0..2.jpg.
 
 Mã hoặc cử chỉ không đọc được thì để `null` trong `meta.json` (`weak-bake-blur`, `weak-glass-blur`); `run_eval.py` cấp mã bất kỳ cho các ca này.
 
