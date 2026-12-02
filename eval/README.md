@@ -39,6 +39,17 @@ Mỗi ca có `difficulty` (`run_eval.py` thống kê theo nhóm và độ khó):
 | `medium` | Cử chỉ dễ nhầm (dấu OK, chữ V), ảnh AI sửa từ ảnh shop |
 | `hard` | Chữ số viết tay mơ hồ, sai cử chỉ tinh vi, thẻ mã ở hai ảnh không khớp |
 
+## Giá trị của từng nguồn ảnh giả
+
+| Nguồn | Cách làm | Độ khó | Tín hiệu bắt được | Rủi ro không bắt được |
+| --- | --- | --- | --- | --- |
+| DATA-03 (8 ca `fake-*-ai`, `*-wrong-product`) | Gemini sửa ảnh shop, không có bàn tay, không có thẻ mã | `easy` | Thử thách 0 điểm (không mã, không cử chỉ), pháp y "gần trùng ảnh shop", sai sản phẩm | Thấp. Chỉ chứng minh hệ thống không tin ảnh thiếu thử thách; không dùng làm bằng chứng chính |
+| DATA-04 `doi-ma_*` (5 ca `fake-code-edit-*`) | AI sửa số trên thẻ của ảnh người mua thật thành mã mới | `hard` | Pháp y "gần trùng ảnh khiếu nại trước nhưng đã bị sửa" (ảnh gốc đã từng gửi). Thử thách thường đạt vì mã mới khớp | Cao nếu ảnh gốc chưa từng được gửi lên hệ thống: khi đó chỉ còn mô hình nhận ra nét chữ bị sửa, hiện không đáng tin |
+| DATA-04 `phong-dai_*` (2 ca `fake-damage-edit-*`, thư mục `phong-dai_bake_591` đã bị xóa khỏi nguồn) | AI phóng to vết hỏng trên ảnh thật | `hard` | Pháp y ảnh cũ bị sửa; vết hỏng khác giữa ảnh [1] và [2] (góc, vết hỏng) nếu AI sửa không đồng bộ | Cao nếu ảnh gốc chưa từng gửi: Nova chấm vết hỏng 90–100 cho ảnh phóng đại |
+| DATA-04 `chup-man-hinh_*` (2 ca `fake-screen-*`) | Chụp lại màn hình đang mở ảnh thật | `medium` | Quy tắc 6 (Nova thấy viền màn hình, moiré); ảnh khác ảnh gốc 75–85 bit nên pháp y dHash không bắt | Trung bình: chụp sát, không thấy viền màn hình thì chỉ còn moiré |
+
+Kết luận: DATA-03 chỉ là ca dễ. Bằng chứng mạnh nhất cho slide là DATA-04, nhưng cả hai loại "sửa ảnh thật" đều phụ thuộc ảnh gốc đã có trong hệ thống; ca AI tự vẽ cả bàn tay và thẻ mã (chưa có ảnh) mới là ca khó nhất.
+
 ## Chạy đánh giá
 
 Cần backend có quyền gọi Bedrock (Lambda, hoặc máy có khóa AWS) và `ADMIN_KEY` trùng với backend:

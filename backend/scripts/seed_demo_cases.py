@@ -37,6 +37,7 @@ DEMO = [
 def main() -> int:
     parser = argparse.ArgumentParser(description="Nạp ca demo")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--force", action="store_true", help="Ghi đè cả ca demo đã có trên Supabase")
     args = parser.parse_args()
 
     rows, uploads = [], []
@@ -77,9 +78,18 @@ def main() -> int:
     settings = get_settings()
     client = create_client(settings.supabase_url, settings.supabase_service_key)
     bucket = client.storage.from_(BUCKET)
+    # Ca demo có thể đã được chỉnh tay trên Supabase: mặc định không ghi đè ca đã có.
+    if not args.force:
+        existing = {row["case_id"] for row in client.table("demo_cases").select("case_id").execute().data}
+        skipped = [row["case_id"] for row in rows if row["case_id"] in existing]
+        rows = [row for row in rows if row["case_id"] not in existing]
+        uploads = [(path, file) for path, file in uploads if path.split("/")[1] not in skipped]
+        if skipped:
+            print(f"Bỏ qua ca đã có (dùng --force để ghi đè): {', '.join(skipped)}")
     for path, file in uploads:
         bucket.upload(path, file.read_bytes(), {"content-type": "image/jpeg", "upsert": "true"})
-    client.table("demo_cases").upsert(rows).execute()
+    if rows:
+        client.table("demo_cases").upsert(rows).execute()
     print(f"Đã nạp {len(rows)} ca demo, {len(uploads)} ảnh")
     return 0
 

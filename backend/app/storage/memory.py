@@ -14,11 +14,13 @@ from app.storage.base import (
     StoreUnavailableError,
 )
 
-# Cùng dữ liệu với migrations/001_init.sql sau khi chạy 002_san_pham_that.sql:
+# Cùng dữ liệu với Supabase sau migrations 001–003:
 # (mã, sản phẩm, phân loại, giá, phí ship, shop, nhãn shop, danh mục, đặt cách đây n ngày, lỗi hoàn)
 DEMO_ORDER_SEED = (
-    ("DH-240093", "Áo ba lỗ nam cotton gân", "Trắng, Size L", 59000, 15000,
-     "NVDIA SHOP", "Star Shop", "shirt", 9, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Khác"]),
+    ("DH-240093", "Áo Ba Lỗ Vải Dry Gân Nhiều Màu", "Trắng, Size L", 126000, 0,
+     "NVDIA SHOP", "Star Shop", "shirt", 9, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Sai màu", "Khác"]),
+    ("DH-240094", "Áo Ba Lỗ Vải Dry Gân Nhiều Màu", "Đen, Size L", 126000, 0,
+     "NVDIA SHOP", "Star Shop", "shirt", 37, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Sai màu", "Khác"]),
     ("DH-240112", "Ly thủy tinh Ice+ 250 ml", "Trong suốt, in chữ", 25000, 15000,
      "NVDIA SHOP", "Star Shop", "cup", 8, ["Vỡ, mẻ", "Nứt", "Bong chữ in", "Khác"]),
     ("DH-240117", "Bát sứ trắng trơn 11,5 cm", "Trắng, 1 cái", 35000, 15000,
@@ -29,8 +31,8 @@ DEMO_ORDER_SEED = (
      "NVDIA SHOP", "Star Shop", "flower", 3, ["Héo, úa", "Dập cánh", "Gãy cành", "Khác"]),
     ("DH-240064", "Cành hoa bằng lăng tím", "Tím, 1 cành", 30000, 0,
      "NVDIA SHOP", "Star Shop", "flower", 6, ["Héo, úa", "Rụng hoa", "Gãy cành", "Khác"]),
-    ("DH-FREE", "Đồ vật bất kỳ", "Chế độ thử cho giám khảo", 0, 0,
-     "Really Demo", None, "cup", 0, ["Hỏng, vỡ", "Trầy xước", "Khác"]),
+    ("DH-FREE", "Đồ vật bất kỳ", "Sản phẩm thử", 0, 0,
+     "NVDIA SHOP", None, "cup", 0, ["Hỏng, vỡ", "Trầy xước", "Khác"]),
 )  # fmt: skip
 
 

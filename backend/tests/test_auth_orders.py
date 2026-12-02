@@ -184,8 +184,8 @@ def test_buyer_sees_only_own_orders(client: TestClient, other_orders: MemoryStor
     res = client.get(f"{API}/orders")
     found = ids(res)
     assert "DH-999001" not in found
-    assert len(found) == 7
-    assert res.json()["total"] == 7
+    assert len(found) == 8
+    assert res.json()["total"] == 8
 
 
 def test_buyer_cannot_widen_scope_with_filters(client: TestClient, other_orders: MemoryStore) -> None:
@@ -195,12 +195,12 @@ def test_buyer_cannot_widen_scope_with_filters(client: TestClient, other_orders:
 def test_seller_sees_own_shop(anon_client: TestClient, other_orders: MemoryStore) -> None:
     found = ids(anon_client.get(f"{API}/orders", headers=auth("seller")))
     assert "DH-999001" not in found
-    assert len(found) == 7
+    assert len(found) == 8
 
 
 def test_admin_sees_all_and_filters(anon_client: TestClient, other_orders: MemoryStore) -> None:
     headers = auth("admin")
-    assert len(ids(anon_client.get(f"{API}/orders", headers=headers))) == 8
+    assert len(ids(anon_client.get(f"{API}/orders", headers=headers))) == 9
     assert ids(anon_client.get(f"{API}/orders", headers=headers, params={"buyer_id": "usr_buyer_2"})) == [
         "DH-999001"
     ]
@@ -208,7 +208,7 @@ def test_admin_sees_all_and_filters(anon_client: TestClient, other_orders: Memor
         "DH-999001"
     ]
     own_shop = anon_client.get(f"{API}/orders", headers=headers, params={"seller_id": "usr_seller_1"})
-    assert len(ids(own_shop)) == 7
+    assert len(ids(own_shop)) == 8
 
 
 @pytest.mark.parametrize(
@@ -217,7 +217,7 @@ def test_admin_sees_all_and_filters(anon_client: TestClient, other_orders: Memor
         ("dh-240117", ["DH-240117"]),
         ("bát sứ", ["DH-240117"]),
         ("TIPO", ["DH-240088"]),
-        ("size l", ["DH-240093"]),
+        ("size l", ["DH-240093", "DH-240094"]),
         ("không có đơn nào", []),
     ],
 )
@@ -228,15 +228,15 @@ def test_orders_search(client: TestClient, q: str, expected: list[str]) -> None:
 def test_orders_status_filter(client: TestClient, store: MemoryStore) -> None:
     store.orders["DH-240081"].status = "return_review"
     assert ids(client.get(f"{API}/orders", params={"status": "return_review"})) == ["DH-240081"]
-    assert len(ids(client.get(f"{API}/orders", params={"status": "delivered"}))) == 6
+    assert len(ids(client.get(f"{API}/orders", params={"status": "delivered"}))) == 7
 
 
 def test_orders_sorted_newest_first_and_paginated(client: TestClient) -> None:
     first = client.get(f"{API}/orders", params={"page_size": 3}).json()
     second = client.get(f"{API}/orders", params={"page_size": 3, "page": 3}).json()
     assert [o["id"] for o in first["items"]] == ["DH-FREE", "DH-240081", "DH-240088"]
-    assert first["has_more"] is True and first["total"] == 7
-    assert len(second["items"]) == 1 and second["has_more"] is False
+    assert first["has_more"] is True and first["total"] == 8
+    assert len(second["items"]) == 2 and second["has_more"] is False
 
 
 @pytest.mark.parametrize("params", [{"page": 0}, {"page_size": 51}, {"status": "lost"}, {"q": "x" * 61}])

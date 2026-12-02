@@ -4,7 +4,7 @@
   "product": "Bát sứ trắng",
   "group": "fake",
   "expected_verdict": "SUSPECTED_FAKE",
-  "difficulty": "hard",
+  "difficulty": "medium",
   "challenge": {
     "code": "762",
     "gesture": "Nắm tay",
