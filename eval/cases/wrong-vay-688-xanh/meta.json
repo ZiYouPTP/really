@@ -1,0 +1,21 @@
+{
+  "case_id": "wrong-vay-688-xanh",
+  "order_id": "DH-240125",
+  "product": "Váy dạ hội xếp nếp nâu",
+  "group": "wrong_item",
+  "expected_verdict": "TRUSTED",
+  "difficulty": "easy",
+  "challenge": {
+    "code": "688",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp nghiêng"
+  },
+  "issue": "Sai màu",
+  "description": "Giao sai màu: đặt váy nâu, nhận váy xanh lá cùng kiểu xếp nếp",
+  "source": [
+    "DATA-02/DEMO-03/0.jpg",
+    "DATA-02/DEMO-03/1.jpg",
+    "DATA-02/DEMO-03/2.jpg"
+  ],
+  "note": "DEMO-03: cùng kiểu xếp nếp đính cài với vay_01, khác màu"
+}

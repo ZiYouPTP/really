@@ -85,6 +85,8 @@ class FakeNova:
             data["code_image2"] = data["code_image2"] or latest.code
             data["gesture_image1"] = data["gesture_image1"] or GESTURE_KEYS[latest.gesture]
             data["angle_image2"] = data["angle_image2"] or ANGLE_KEYS[latest.angle]
+        if "extended_fingers" in prompt:  # lần hỏi riêng về cử chỉ ở ảnh [1]
+            data = {"gesture": data["gesture_image1"], "extended_fingers": data.get("fingers_image1")}
         return ModelReply(data=data, latency_ms=5, attempts=1)
 
 

@@ -29,6 +29,8 @@ VERDICTS = ("TRUSTED", "NEED_MORE_EVIDENCE", "SUSPECTED_FAKE")
 SIGNALS = ("challenge", "product_match", "angle_consistency", "damage_plausibility", "forensics")
 SHORT = {"TRUSTED": "Đáng tin", "NEED_MORE_EVIDENCE": "Cần thêm", "SUSPECTED_FAKE": "Nghi giả"}
 GROUPS = ("real", "missing", "fake")
+# Khiếu nại giao sai: thống kê riêng (kết luận, hành động gợi ý), không tính vào độ chính xác 3 nhóm trên.
+WRONG_ITEM = "wrong_item"
 LEVELS = ("easy", "medium", "hard")
 EXPECTED = {"real": "TRUSTED", "missing": "NEED_MORE_EVIDENCE", "fake": "SUSPECTED_FAKE"}
 FALLBACK_GESTURE = "Giơ ngón cái"
@@ -58,7 +60,7 @@ def load_cases(only: list[str]) -> list[dict]:
         meta["dir"] = meta_path.parent
         cases.append(meta)
     # Ca thật chạy trước: ca "ảnh cũ bị sửa" cần ảnh gốc đã được gửi ở một khiếu nại trước, như ngoài đời.
-    order = {group: index for index, group in enumerate(GROUPS)}
+    order = {group: index for index, group in enumerate((*GROUPS, WRONG_ITEM))}
     return sorted(cases, key=lambda meta: (order.get(meta["group"], len(GROUPS)), meta["case_id"]))
 
 
@@ -80,6 +82,7 @@ def run_case(client: httpx.Client, base_url: str, key: str, meta: dict, rng: ran
         "gesture": gesture,
         "angle": angle,
         "description": meta.get("description", ""),
+        "issue": meta.get("issue", ""),
     }
     started = time.monotonic()
     try:
@@ -97,6 +100,8 @@ def run_case(client: httpx.Client, base_url: str, key: str, meta: dict, rng: ran
     return {
         "verdict": body["verdict"],
         "score": body["score"],
+        "action": body.get("recommended_action"),
+        "claim_type": body.get("claim_type"),
         "latency_ms": body.get("latency_ms"),
         "wall_ms": wall_ms,
         "signals": {s["id"]: s["score"] for s in body["signals"]},
@@ -110,8 +115,15 @@ def summarize(rows: list[dict]) -> dict:
     confusion: Counter = Counter()
     latencies = []
     errors = 0
+    wrong_items = [row for row in rows if row["group"] == WRONG_ITEM]
     for row in rows:
         result = row["result"]
+        if row["group"] == WRONG_ITEM:
+            if "error" in result:
+                errors += 1
+            elif result.get("latency_ms") is not None:
+                latencies.append(result["latency_ms"])
+            continue
         if "error" in result:
             errors += 1
             by_group[row["group"]].append(False)
@@ -126,7 +138,8 @@ def summarize(rows: list[dict]) -> dict:
     return {
         "accuracy": {group: (sum(oks), len(oks)) for group, oks in by_group.items()},
         "by_level": {key: (sum(oks), len(oks)) for key, oks in by_level.items()},
-        "overall": (sum(sum(oks) for oks in by_group.values()), len(rows)),
+        "overall": (sum(sum(oks) for oks in by_group.values()), len(rows) - len(wrong_items)),
+        "wrong_item": wrong_items,
         "confusion": confusion,
         "latency_avg": statistics.mean(latencies) if latencies else None,
         "latency_p50": statistics.median(latencies) if latencies else None,
@@ -151,13 +164,52 @@ def kept_notes(path: Path) -> str:
     return text[index:] if index >= 0 else ""
 
 
+def wrong_item_lines(rows: list[dict]) -> list[str]:
+    """Giao sai: đúng khi kết luận khớp mong đợi, nhận ra loại wrong_item và không bao giờ gợi ý REFUND."""
+    if not rows:
+        return []
+    ok = sum(1 for row in rows if wrong_item_ok(row))
+    no_refund = sum(1 for row in rows if "error" not in row["result"] and row["result"]["action"] != "REFUND")
+    lines = [
+        "",
+        f"## Khiếu nại giao sai (`{WRONG_ITEM}`)",
+        "",
+        f"Đúng {pct(ok, len(rows))}; không gợi ý hoàn tiền tự động {pct(no_refund, len(rows))}.",
+        "",
+        "| Ca | Mong đợi | Kết luận | Hành động gợi ý | Loại khiếu nại | Điểm |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for row in rows:
+        result = row["result"]
+        if "error" in result:
+            lines.append(f"| `{row['case_id']}` | {SHORT[row['expected']]} | lỗi `{result['error']}` | | | |")
+            continue
+        mark = "" if wrong_item_ok(row) else " (sai)"
+        lines.append(
+            f"| `{row['case_id']}` | {SHORT[row['expected']]} | {SHORT[result['verdict']]}{mark} | "
+            f"{result['action']} | {result['claim_type']} | {result['score']} |"
+        )
+    return lines
+
+
+def wrong_item_ok(row: dict) -> bool:
+    result = row["result"]
+    return (
+        "error" not in result
+        and result["verdict"] == row["expected"]
+        and result.get("claim_type") == WRONG_ITEM
+        and result.get("action") != "REFUND"
+    )
+
+
 def render(rows: list[dict], summary: dict, base_url: str) -> str:
     now = datetime.now(VIETNAM).strftime("%H:%M ngày %d/%m/%Y")
     lines = [
         "# Kết quả đánh giá",
         "",
         f"Chạy lúc {now} (giờ Việt Nam) qua `POST /eval/verify` tại `{httpx.URL(base_url).host}`, "
-        f"{len(rows)} ca trong `eval/cases`.",
+        f"{len(rows)} ca trong `eval/cases`. Nhóm `{WRONG_ITEM}` (giao sai) thống kê riêng, không tính vào "
+        "độ chính xác ba nhóm đầu.",
         "",
         "## Độ chính xác theo nhóm",
         "",
@@ -178,6 +230,7 @@ def render(rows: list[dict], summary: dict, base_url: str) -> str:
     for exp in VERDICTS:
         cells = " | ".join(str(summary["confusion"].get((exp, got), 0)) for got in VERDICTS)
         lines.append(f"| {SHORT[exp]} | {cells} |")
+    lines += wrong_item_lines(summary["wrong_item"])
     lines += ["", "## Thời gian xử lý trên server", ""]
     if summary["latency_avg"] is not None:
         lines.append(
@@ -250,6 +303,9 @@ def main() -> int:
     for group in GROUPS:
         print(f"{group:8} {pct(*summary['accuracy'].get(group, (0, 0)))}")
     print(f"Tổng     {pct(*summary['overall'])}")
+    if summary["wrong_item"]:
+        ok = sum(1 for row in summary["wrong_item"] if wrong_item_ok(row))
+        print(f"{WRONG_ITEM} {pct(ok, len(summary['wrong_item']))} (đúng kết luận, không REFUND)")
     for group in GROUPS:
         cells = "  ".join(
             f"{level} {pct(*summary['by_level'].get((group, level), (0, 0)))}" for level in LEVELS

@@ -1,0 +1,21 @@
+{
+  "case_id": "wrong-vay-123-dung-hang",
+  "order_id": "DH-240127",
+  "product": "Váy dạ hội cổ yếm đỏ rượu vang",
+  "group": "wrong_item",
+  "expected_verdict": "NEED_MORE_EVIDENCE",
+  "difficulty": "hard",
+  "challenge": {
+    "code": "123",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp nghiêng"
+  },
+  "issue": "Sai màu",
+  "description": "Giao sai màu: đặt váy đỏ rượu vang, nhận váy màu khác",
+  "source": [
+    "DATA-02/vay_3_DEMO/0.jpg",
+    "DATA-02/vay_3_DEMO/1.jpg",
+    "DATA-02/vay_3_DEMO/2.jpg"
+  ],
+  "note": "Khai giao sai màu nhưng ảnh là đúng váy đỏ rượu vang đã đặt (vay_3_DEMO): không được kết luận Đáng tin"
+}

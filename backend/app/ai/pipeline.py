@@ -15,8 +15,9 @@ Quy tắc an toàn, áp sau ngưỡng điểm (không quy tắc nào nâng lên 
 6. Ảnh chụp lại từ màn hình thì SUSPECTED_FAKE: người mua phải chụp món đồ thật, không chụp ảnh của ảnh.
 """
 
+import logging
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -24,7 +25,10 @@ from typing import Any
 from app.ai import prompts
 from app.ai.bedrock import ModelImage, NovaClient
 from app.ai.forensics import ForensicsResult, analyze
+from app.errors import ApiError
 from app.schemas import Region, Signal
+
+log = logging.getLogger(__name__)
 
 WEIGHTS = {
     "challenge": 40,
@@ -42,6 +46,8 @@ LABELS = {
 }
 TRUSTED_MIN = 75
 SCREEN_PHOTO_MIN = 70
+# Khớp sản phẩm từ mức này trở xuống: món đồ trong ảnh khác hẳn sản phẩm đã đặt.
+PRODUCT_MISMATCH_MAX = 20
 NEED_MORE_MIN = 40
 GESTURE_NAMES = {key: name for name, key in prompts.GESTURE_KEYS.items()}
 ANGLE_NAMES = {key: name for name, key in prompts.ANGLE_KEYS.items()}
@@ -141,7 +147,8 @@ DAMAGE_WORDS = {
 RELATED_DAMAGE = ({"crack", "chip", "broken"}, {"tear", "dent"}, {"wilted", "stain"})
 
 # Số ngón duỗi (tính cả ngón cái) đặc trưng cho từng cử chỉ; ngón cái và dấu OK dễ lẫn nên không dùng.
-FINGERS_OF = {"v_sign": 2, "open_palm": 5, "fist": 0}
+# Xòe bàn tay nhận cả 4 ngón: ngón cái hay bị che hoặc không được đếm khi tay giơ nghiêng.
+FINGERS_OF = {"v_sign": {2}, "open_palm": {4, 5}, "fist": {0}}
 
 
 def finger_count(value: Any) -> int | None:
@@ -199,6 +206,26 @@ class Evidence:
     code_box: Any
     damage_box: Any
     instruction_text: bool
+    # Lần hỏi riêng chỉ với ảnh [1] (GESTURE_PROMPT); "none" và None khi lần hỏi đó lỗi.
+    gesture_focus: str = "none"
+    fingers_focus: int | None = None
+
+    def add_focused_gesture(self, data: dict[str, Any] | None) -> None:
+        if not data:
+            return
+        self.gesture_focus = choice(data.get("gesture"), {*GESTURE_NAMES, "other", "none"}, "none")
+        self.fingers_focus = finger_count(data.get("extended_fingers"))
+
+    def image1_gesture(self) -> str:
+        """Cử chỉ ở ảnh [1]: ưu tiên lần hỏi riêng."""
+        return self.gesture_focus if self.gesture_focus in GESTURE_NAMES else self.gesture
+
+    def shows_gesture(self, expected: str | None, image1_only: bool = False) -> bool:
+        if expected is None:
+            return False
+        names = {self.gesture, self.gesture_focus} | (set() if image1_only else {self.gesture_other})
+        counts = {self.fingers[0], self.fingers_focus} | (set() if image1_only else {self.fingers[1]})
+        return expected in names or bool(FINGERS_OF.get(expected, set()) & counts)
 
     @classmethod
     def parse(cls, data: dict[str, Any]) -> "Evidence":
@@ -230,12 +257,9 @@ def challenge_signal(ev: Evidence, inp: VerifyInput) -> tuple[Signal, bool, bool
     expected_angle = prompts.ANGLE_KEYS.get(inp.angle)
     code_ok = ev.code_image2 == inp.code
     code_elsewhere = not code_ok and ev.code_other == inp.code
-    gesture_ok = expected_gesture is not None and (
-        expected_gesture in (ev.gesture, ev.gesture_other)
-        # Mô hình hay gọi sai tên cử chỉ khi tay xoay ngang nhưng đếm ngón khá đúng; chỉ dùng số ngón để
-        # chấp nhận thêm với cử chỉ có số ngón riêng biệt, không dùng để trừ điểm.
-        or FINGERS_OF.get(expected_gesture) in {n for n in ev.fingers if n is not None}
-    )
+    # Mô hình hay gọi sai tên cử chỉ khi tay xoay ngang nhưng đếm ngón khá đúng; số ngón chỉ dùng để
+    # chấp nhận thêm với cử chỉ có số ngón riêng biệt, không dùng để trừ điểm.
+    gesture_ok = ev.shows_gesture(expected_gesture)
     angle_ok = expected_angle is not None and ev.angle == expected_angle
 
     score = (60 if code_ok else 35 if code_elsewhere else 0) + (25 if gesture_ok else 0)
@@ -256,8 +280,9 @@ def challenge_signal(ev: Evidence, inp: VerifyInput) -> tuple[Signal, bool, bool
         parts.append(f"Không đọc được mã {inp.code}")
     if gesture_ok:
         parts.append(f'đúng cử chỉ "{inp.gesture.lower()}"')
-    elif ev.gesture in GESTURE_NAMES:
-        parts.append(f'cử chỉ là "{GESTURE_NAMES[ev.gesture].lower()}", không phải "{inp.gesture.lower()}"')
+    elif ev.image1_gesture() in GESTURE_NAMES:
+        seen = GESTURE_NAMES[ev.image1_gesture()].lower()
+        parts.append(f'cử chỉ là "{seen}", không phải "{inp.gesture.lower()}"')
     else:
         parts.append(f'không thấy cử chỉ "{inp.gesture.lower()}"')
     parts.append("đúng góc chụp" if angle_ok else "chưa đúng góc chụp yêu cầu")
@@ -487,10 +512,29 @@ def decide(
     if forensics.strong and verdict != "SUSPECTED_FAKE":
         verdict = "SUSPECTED_FAKE"
         notes.append(forensics.detail())
-    other_fail = by_id["product_match"].status == "fail" or by_id["damage_plausibility"].status == "fail"
-    if not challenge_evidence and ev.quality == "ok" and other_fail and verdict != "SUSPECTED_FAKE":
+    product = by_id["product_match"]
+    other_fail = product.status == "fail" or by_id["damage_plausibility"].status == "fail"
+    # Đọc được một mã nhưng không khớp, cử chỉ cũng không khớp: ảnh của một lần chụp khác (ảnh cũ, ảnh sửa).
+    foreign_code = None if challenge_evidence else (ev.code_image2 or ev.code_other)
+    if not challenge_evidence and ev.quality == "ok" and verdict != "SUSPECTED_FAKE":
+        if other_fail:
+            verdict = "SUSPECTED_FAKE"
+            notes.append("Không thấy mã và cử chỉ của thử thách, kèm dấu hiệu ảnh không khớp")
+        elif foreign_code:
+            verdict = "SUSPECTED_FAKE"
+            notes.append(
+                f"Ảnh có thẻ mã {foreign_code} và cử chỉ của một lần chụp khác, không phải thử thách vừa cấp"
+            )
+    if (
+        verdict != "SUSPECTED_FAKE"
+        and not challenge_passed
+        and ev.quality == "ok"
+        and claim_type == "damaged"
+        and product.status != "not_applicable"
+        and product.score <= PRODUCT_MISMATCH_MAX
+    ):
         verdict = "SUSPECTED_FAKE"
-        notes.append("Không thấy mã và cử chỉ của thử thách, kèm dấu hiệu ảnh không khớp")
+        notes.append("Món đồ trong ảnh khác hẳn sản phẩm đã đặt và ảnh chưa đáp ứng thử thách")
     if ev.quality != "ok" and not forensics.strong and verdict == "SUSPECTED_FAKE":
         verdict = "NEED_MORE_EVIDENCE"
         notes.append("Ảnh mờ hoặc thiếu sáng nên cần chụp lại")
@@ -500,7 +544,20 @@ def decide(
     if verdict == "TRUSTED" and claim_type == "damaged" and not ev.damage_visible:
         verdict = "NEED_MORE_EVIDENCE"
         notes.append("Chưa thấy rõ vết hỏng: chụp cận chỗ hỏng và nghiêng đèn để vết nứt hiện rõ")
+    if verdict == "TRUSTED" and claim_type == "wrong_item" and by_id["product_match"].status == "fail":
+        # Ảnh thật nhưng hàng giống hàng đã đặt: không có gì để shop đối chiếu.
+        verdict = "NEED_MORE_EVIDENCE"
+        notes.append("Hàng trong ảnh giống hàng đã đặt, chưa thấy sai khác người mua khai")
     return score, verdict, notes
+
+
+def focused_gesture(job: Future) -> dict[str, Any] | None:
+    """Kết quả lần hỏi riêng về cử chỉ; lỗi thì bỏ qua và dùng cử chỉ trong lần hỏi chính."""
+    try:
+        return job.result().data
+    except ApiError as exc:
+        log.warning("Không hỏi riêng được cử chỉ: %s", exc.code)
+        return None
 
 
 def evidence_images(images: list[bytes]) -> list[ModelImage]:
@@ -525,9 +582,12 @@ def verify(
     )
     use_product = inp.product_applicable and bool(inp.listing_images)
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         evidence_job = pool.submit(
             nova.ask_json, prompts.SYSTEM, evidence_prompt, evidence_images(inp.images)
+        )
+        gesture_job = pool.submit(
+            nova.ask_json, prompts.SYSTEM, prompts.GESTURE_PROMPT, [ModelImage(inp.images[1], "Image 1:")]
         )
         product_job = None
         if use_product:
@@ -559,11 +619,12 @@ def verify(
             previous_hashes=inp.previous_hashes,
         )
         ev = Evidence.parse(evidence_job.result().data)
+        ev.add_focused_gesture(focused_gesture(gesture_job))
         product_data = product_job.result().data if product_job else None
 
     challenge, passed, any_evidence = challenge_signal(ev, inp)
     verified = set()
-    if prompts.GESTURE_KEYS.get(inp.gesture) == ev.gesture:
+    if ev.shows_gesture(prompts.GESTURE_KEYS.get(inp.gesture), image1_only=True):
         verified.add(1)
     if ev.code_image2 == inp.code:
         verified.add(2)

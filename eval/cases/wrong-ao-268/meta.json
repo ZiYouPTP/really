@@ -1,0 +1,21 @@
+{
+  "case_id": "wrong-ao-268",
+  "order_id": "DH-240094",
+  "product": "Áo ba lỗ đen",
+  "group": "wrong_item",
+  "expected_verdict": "TRUSTED",
+  "difficulty": "easy",
+  "challenge": {
+    "code": "268",
+    "gesture": "Làm dấu OK",
+    "angle": "Chụp từ trên xuống"
+  },
+  "issue": "Sai màu",
+  "description": "Giao sai màu: đặt áo ba lỗ đen, nhận áo trắng",
+  "source": [
+    "DATA-02/demo-ao-sai-mau/0.jpg",
+    "DATA-02/demo-ao-sai-mau/1.jpg",
+    "DATA-02/demo-ao-sai-mau/2.jpg"
+  ],
+  "note": "Bộ ảnh của ca demo demo-ao-sai. Đúng: HUMAN_REVIEW, không hoàn tiền tự động"
+}
