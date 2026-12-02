@@ -371,7 +371,11 @@ class SupabaseStore:
 
     def recent_image_hashes(self, limit: int = 1000) -> list[int]:
         rows = self._run(
-            self._client.table("claims").select("evidence").order("submitted_at", desc=True).limit(limit)
+            self._client.table("claims")
+            .select("evidence")
+            .neq("verdict", "SUSPECTED_FAKE")
+            .order("submitted_at", desc=True)
+            .limit(limit)
         )
         return [
             int(item["dhash"], 16)
