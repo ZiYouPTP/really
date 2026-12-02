@@ -21,11 +21,12 @@ values
 on conflict (id) do nothing;
 
 -- Đồ vật bất kỳ
-update public.orders set shop = 'NVDIA SHOP', variant = 'Sản phẩm thử' where id = 'DH-FREE';
+-- status về delivered: trước đây một khiếu nại thử làm đơn kẹt ở return_review (code nay giữ DH-FREE luôn mở)
+update public.orders set shop = 'NVDIA SHOP', variant = 'Sản phẩm thử', status = 'delivered' where id = 'DH-FREE';
 
 -- Ca demo (ảnh ở product-images/demo/<thư mục trong image_paths>)
 update public.demo_cases
-set title = 'Áo sai màu', order_id = 'DH-240094', code = '268', gesture = 'Làm dấu OK', angle = 'Chụp nghiêng',
+set title = 'Áo sai màu', order_id = 'DH-240094', code = '268', gesture = 'Làm dấu OK', angle = 'Chụp từ trên xuống',
     image_paths = array['demo/demo-ao-sai-mau/0.jpg', 'demo/demo-ao-sai-mau/1.jpg', 'demo/demo-ao-sai-mau/2.jpg'],
     expected_verdict = 'TRUSTED'
 where case_id = 'demo-bat-that';
