@@ -21,9 +21,10 @@ from PIL import ExifTags, Image, ImageOps
 HASH_SIZE = 16  # 16 x 16 = 256 bit
 # Đo trên eval/: ảnh AI sửa từ ảnh shop cách 70–91 bit, ảnh chụp thật cách ít nhất 101 bit.
 LISTING_DUPLICATE_BITS = 92
-# Đo trên eval/: ảnh bị sửa mã hoặc sửa vết hỏng cách ảnh gốc 4–15 bit; hai ca thật khác nhau cách nhau
-# ít nhất 70 bit. 0 bit là gửi lại y nguyên (ví dụ chạy lại bộ đánh giá).
-EDITED_REUSE_BITS = 40
+# Đo trên eval/: ảnh bị sửa mã hoặc sửa vết hỏng cách ảnh gốc 4–18 bit; hai ca khác nhau cách nhau ít nhất
+# 66 bit, nhưng ảnh cử chỉ và ảnh mã của CÙNG một lần chụp (cùng chỗ, chụp liền nhau) có thể chỉ cách 40 bit.
+# 0 bit là gửi lại y nguyên (ví dụ chạy lại bộ đánh giá).
+EDITED_REUSE_BITS = 24
 SELF_DUPLICATE_BITS = 12
 CLOCK_SKEW = timedelta(seconds=5)
 FUTURE_TOLERANCE = timedelta(minutes=2)

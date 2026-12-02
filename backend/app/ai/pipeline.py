@@ -149,6 +149,7 @@ RELATED_DAMAGE = ({"crack", "chip", "broken"}, {"tear", "dent"}, {"wilted", "sta
 # Số ngón duỗi (tính cả ngón cái) đặc trưng cho từng cử chỉ; ngón cái và dấu OK dễ lẫn nên không dùng.
 # Xòe bàn tay nhận cả 4 ngón: ngón cái hay bị che hoặc không được đếm khi tay giơ nghiêng.
 FINGERS_OF = {"v_sign": {2}, "open_palm": {4, 5}, "fist": {0}}
+IMAGE2_GESTURES = {"v_sign", "open_palm"}
 
 
 def finger_count(value: Any) -> int | None:
@@ -223,8 +224,13 @@ class Evidence:
     def shows_gesture(self, expected: str | None, image1_only: bool = False) -> bool:
         if expected is None:
             return False
-        names = {self.gesture, self.gesture_focus} | (set() if image1_only else {self.gesture_other})
-        counts = {self.fingers[0], self.fingers_focus} | (set() if image1_only else {self.fingers[1]})
+        names = {self.gesture, self.gesture_focus}
+        counts = {self.fingers[0], self.fingers_focus}
+        # Ảnh [2] chỉ tính với cử chỉ không thể lẫn với bàn tay đang cầm thẻ mã (cầm thẻ hay bị đọc thành
+        # ngón cái, nắm tay hoặc dấu OK).
+        if not image1_only and expected in IMAGE2_GESTURES:
+            names.add(self.gesture_other)
+            counts.add(self.fingers[1])
         return expected in names or bool(FINGERS_OF.get(expected, set()) & counts)
 
     @classmethod

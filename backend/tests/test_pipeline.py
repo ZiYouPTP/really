@@ -456,9 +456,18 @@ def test_verify_claim_model_failure_is_503(client: TestClient, nova) -> None:
 
 
 def test_gesture_seen_only_in_code_photo_counts() -> None:
-    result, _ = run({"gesture_image1": "none", "gesture_image2": "ok_sign"})
+    result, _ = run({"gesture_image1": "none", "gesture_image2": "v_sign"}, gesture="Giơ 2 ngón tay chữ V")
     assert signal(result, "challenge").score == 100
     assert result.verdict == "TRUSTED"
+
+
+@pytest.mark.parametrize(("seen", "gesture"), [("thumbs_up", "Giơ ngón cái"), ("fist", "Nắm tay")])
+def test_hand_holding_code_card_is_not_a_gesture(seen: str, gesture: str) -> None:
+    """Bàn tay cầm thẻ mã ở ảnh [2] hay bị đọc thành ngón cái, nắm tay: không thay được ảnh [1]."""
+    result, _ = run(
+        {"gesture_image1": "open_palm", "gesture_image2": seen, "fingers_image1": 5}, gesture=gesture
+    )
+    assert result.verdict == "NEED_MORE_EVIDENCE"
 
 
 def test_wrong_gesture_in_both_photos_fails() -> None:
