@@ -69,6 +69,7 @@ Không ca giả nào được kết luận Đáng tin, không ca thật nào b�
 
 ## Giới hạn đã biết
 
+- Hệ thống xác minh ảnh là ảnh thật, chụp đúng phiên thử thách. Nó không chống được người mua cố tình chụp một món thật khác (khiếu nại "giao sai" bằng món của mình); vì vậy khiếu nại giao sai không bao giờ được hoàn tiền tự động, người bán đối chiếu và quyết định.
 - Nhận cử chỉ tay còn dao động (dấu OK, chữ V giơ ngang); ca thật bị ảnh hưởng chỉ phải chụp lại, không bị kết luận giả.
 - Bộ đánh giá nhỏ (42 ca), chủ yếu một người chụp, cùng một bàn; áo chưa có ca hư thật.
 - Phát hiện ảnh cũ bị sửa chỉ so với 1000 khiếu nại gần nhất; người mua thật chụp lại gần như y hệt khung cũ sau khi shop yêu cầu chụp lại có thể bị bắt nhầm.

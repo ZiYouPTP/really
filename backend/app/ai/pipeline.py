@@ -63,6 +63,8 @@ class VerifyInput:
     product_applicable: bool = True  # False cho DH-FREE (đồ vật bất kỳ)
     check_capture_time: bool = True  # False khi chạy đánh giá với ảnh chụp sẵn
     previous_hashes: list[int] = field(default_factory=list)  # dHash ảnh của các khiếu nại gần đây
+    variant: str = ""  # phân loại đã đặt (màu, size), để đối chiếu khi khiếu nại giao sai
+    claim_type: str = "damaged"  # damaged | wrong_item, xem claim_type_of
 
 
 @dataclass
@@ -91,6 +93,28 @@ def clamp(value: Any, default: int = 0) -> int:
     if number != number:  # NaN
         return default
     return int(round(min(max(number, 0), 100)))
+
+
+# Khiếu nại giao sai (không phải hỏng): nhận ra từ lý do hoàn hoặc mô tả của người mua.
+WRONG_ITEM_WORDS = (
+    "sai màu",
+    "sai mẫu",
+    "sai kích thước",
+    "sai size",
+    "sai sản phẩm",
+    "giao nhầm",
+    "thiếu phụ kiện",
+    "thiếu số lượng",
+)
+LABELS_WRONG_ITEM = {
+    "product_match": "Đúng sai khác đã khai",
+    "damage_plausibility": "Ảnh rõ phần sai khác",
+}
+
+
+def claim_type_of(text: str) -> str:
+    folded = text.casefold()
+    return "wrong_item" if any(word in folded for word in WRONG_ITEM_WORDS) else "damaged"
 
 
 # Loại hỏng mô hình trả về -> tên tiếng Việt, và từ khóa nhận ra trong lý do hoặc mô tả của người mua.
@@ -168,6 +192,7 @@ class Evidence:
     same_session: int
     damage_visible: bool
     damage_type: str
+    item_visible: int
     damage_plausibility: int
     editing_signs: int
     screen_photo: int
@@ -188,6 +213,7 @@ class Evidence:
             same_item=clamp(data.get("same_item_all_images")),
             same_session=clamp(data.get("same_session")),
             damage_visible=data.get("damage_visible") is True,
+            item_visible=clamp(data.get("item_clearly_visible"), default=50),
             damage_type=choice(data.get("damage_type"), set(DAMAGE_NAMES) | {"none"}, "other"),
             damage_plausibility=clamp(data.get("damage_plausibility")),
             editing_signs=clamp(data.get("editing_signs"), default=50),
@@ -261,6 +287,23 @@ def product_signal(data: dict[str, Any] | None, inp: VerifyInput) -> Signal:
             if not inp.product_applicable
             else "Shop chưa có ảnh gốc",
         )
+    if inp.claim_type == "wrong_item":
+        score = clamp(data.get("claimed_difference_shown"))
+        detail = (
+            "Ảnh cho thấy đúng sai khác đã khai so với hàng đã đặt"
+            if score >= 75
+            else "Sai khác đã khai chưa thấy rõ trong ảnh"
+            if score >= 40
+            else "Hàng trong ảnh giống hàng đã đặt, không thấy sai khác đã khai"
+        )
+        return Signal(
+            id="product_match",
+            label=LABELS_WRONG_ITEM["product_match"],
+            weight=WEIGHTS["product_match"],
+            score=score,
+            status=status_of(score),
+            detail=detail,
+        )
     score = clamp(data.get("same_product"))
     detail = (
         "Khớp mẫu sản phẩm trong ảnh shop đăng bán"
@@ -304,7 +347,29 @@ def claimed_damage(description: str) -> set[str]:
     return {kind for kind, words in DAMAGE_WORDS.items() if any(word in text for word in words)}
 
 
+def wrong_item_evidence_signal(ev: Evidence) -> Signal:
+    """Khiếu nại giao sai: không cần vết hỏng, cần ảnh thấy rõ món hàng để shop đối chiếu."""
+    score = round(0.6 * ev.item_visible + 0.4 * (100 - ev.editing_signs))
+    detail = (
+        "Ảnh thấy rõ món hàng nhận được để đối chiếu"
+        if score >= 75
+        else "Ảnh chưa thấy rõ món hàng nhận được"
+    )
+    if ev.editing_signs >= 60:
+        detail = "Ảnh có dấu hiệu được tạo hoặc sửa bằng phần mềm"
+    return Signal(
+        id="damage_plausibility",
+        label=LABELS_WRONG_ITEM["damage_plausibility"],
+        weight=WEIGHTS["damage_plausibility"],
+        score=score,
+        status=status_of(score),
+        detail=detail,
+    )
+
+
 def damage_signal(ev: Evidence, inp: VerifyInput | None = None) -> Signal:
+    if inp is not None and inp.claim_type == "wrong_item":
+        return wrong_item_evidence_signal(ev)
     score = round(0.6 * ev.damage_plausibility + 0.4 * (100 - ev.editing_signs))
     if not ev.damage_visible:
         score = min(score, 30)
@@ -361,8 +426,19 @@ def redistribute(signals: list[Signal]) -> None:
             signal.weight = round(signal.weight * 100 / remaining, 1)
 
 
-def texts(verdict: str, signals: list[Signal], notes: list[str]) -> tuple[str, str, str, str]:
+def texts(
+    verdict: str, signals: list[Signal], notes: list[str], claim_type: str = "damaged"
+) -> tuple[str, str, str, str]:
     weak = [s.label.lower() for s in signals if s.status in ("fail", "warn")]
+    if verdict == "TRUSTED" and claim_type == "wrong_item":
+        # Ảnh thật chỉ chứng minh người mua chụp đúng phiên, không chứng minh shop giao sai: shop quyết định.
+        return (
+            "HUMAN_REVIEW",
+            "Ảnh thật, cần shop đối chiếu sản phẩm đã giao",
+            "Ba ảnh được chụp trong lần thử thách này và cho thấy sai khác người mua khai. Khiếu nại giao "
+            "sai không hoàn tiền tự động: shop đối chiếu với hàng đã đóng gói trước khi quyết định.",
+            "Chào bạn, shop đã nhận ảnh và đang đối chiếu với đơn hàng, sẽ phản hồi bạn sớm.",
+        )
     if verdict == "TRUSTED":
         return (
             "REFUND",
@@ -392,6 +468,7 @@ def decide(
     challenge_evidence: bool,
     forensics: ForensicsResult,
     ev: Evidence,
+    claim_type: str = "damaged",
 ) -> tuple[int, str, list[str]]:
     score = weighted(signals)
     verdict = (
@@ -420,7 +497,7 @@ def decide(
     if ev.screen_photo >= SCREEN_PHOTO_MIN and verdict != "SUSPECTED_FAKE":
         verdict = "SUSPECTED_FAKE"
         notes.append("Ảnh có vẻ được chụp lại từ màn hình")
-    if verdict == "TRUSTED" and not ev.damage_visible:
+    if verdict == "TRUSTED" and claim_type == "damaged" and not ev.damage_visible:
         verdict = "NEED_MORE_EVIDENCE"
         notes.append("Chưa thấy rõ vết hỏng: chụp cận chỗ hỏng và nghiêng đèn để vết nứt hiện rõ")
     return score, verdict, notes
@@ -455,7 +532,17 @@ def verify(
         product_job = None
         if use_product:
             listing = inp.listing_images[:2]
-            product_prompt = prompts.PRODUCT_PROMPT.format(listing_count=len(listing), product=inp.product)
+            if inp.claim_type == "wrong_item":
+                product_prompt = prompts.WRONG_ITEM_PROMPT.format(
+                    listing_count=len(listing),
+                    product=inp.product,
+                    variant=inp.variant.replace('"', "'"),
+                    issue=inp.description.replace('"', "'")[:300],
+                )
+            else:
+                product_prompt = prompts.PRODUCT_PROMPT.format(
+                    listing_count=len(listing), product=inp.product
+                )
             product_images = [ModelImage(data, f"Listing photo {i + 1}:") for i, data in enumerate(listing)]
             product_images += [
                 ModelImage(inp.images[0], "Buyer photo A:"),
@@ -475,6 +562,12 @@ def verify(
         product_data = product_job.result().data if product_job else None
 
     challenge, passed, any_evidence = challenge_signal(ev, inp)
+    verified = set()
+    if prompts.GESTURE_KEYS.get(inp.gesture) == ev.gesture:
+        verified.add(1)
+    if ev.code_image2 == inp.code:
+        verified.add(2)
+    forensics.relax_listing_duplicate(verified)
     signals = [
         challenge,
         product_signal(product_data if use_product else None, inp),
@@ -484,10 +577,10 @@ def verify(
     ]
     if signals[1].status == "not_applicable":
         redistribute(signals)
-    score, verdict, notes = decide(signals, passed, any_evidence, forensics, ev)
+    score, verdict, notes = decide(signals, passed, any_evidence, forensics, ev, inp.claim_type)
     if ev.instruction_text:
         notes.append("Ảnh có chữ giống câu lệnh, đã bỏ qua")
-    action, summary, explanation, reply = texts(verdict, signals, notes)
+    action, summary, explanation, reply = texts(verdict, signals, notes, inp.claim_type)
     return VerifyResult(
         signals=signals,
         score=score,

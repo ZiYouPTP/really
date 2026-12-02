@@ -20,7 +20,7 @@ from app.schemas import Challenge, ChallengeRequest, Claim, Health
 from app.services.challenges import consume_challenge, create_challenge, iso
 from app.services.claims import claims_with_urls, verify_and_store
 from app.services.images import read_claim_images
-from app.services.verification import build_input
+from app.services.verification import build_input, with_issue
 from app.storage import Store, get_store
 from app.storage.base import StoreUnavailableError
 
@@ -71,7 +71,9 @@ async def verify_claim(
     images: Annotated[list[UploadFile], File()],
     description: Annotated[str, Form(max_length=1000)] = "",
     captured_at: Annotated[list[str] | None, Form()] = None,
+    issue: Annotated[str, Form(max_length=200)] = "",
 ) -> Claim:
+    description = with_issue(issue, description)
     verify_limiter.check(client_ip(request))
     # Kiểm tra ảnh trước để ảnh sai không làm mất thử thách.
     image_bytes = await read_claim_images(images)

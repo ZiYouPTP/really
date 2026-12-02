@@ -7,6 +7,7 @@ from app.errors import ApiError
 from app.schemas import ClaimPage, DecisionResponse
 from app.services.claims import claims_with_urls
 from app.services.orders import MAX_PAGE_SIZE, to_order
+from app.services.verification import FREE_ORDER_ID
 from app.storage.base import ClaimQuery, ClaimRecord, Store
 
 # Quyết định của người bán -> trạng thái đơn (chỉ áp cho khiếu nại thật, nguồn live).
@@ -86,7 +87,7 @@ def decide(
     if not store.decide_claim(claim_id, decision, note, user.id, now or datetime.now(UTC)):
         # Người khác vừa quyết định trước trong khoảnh khắc giữa lúc đọc và lúc ghi.
         raise ApiError("invalid_state_transition", 409, "Khiếu nại này vừa được xử lý", {"status": "decided"})
-    if record.source == "live":
+    if record.source == "live" and record.order_id != FREE_ORDER_ID:
         store.set_order_status(record.order_id, ORDER_STATUS_AFTER[decision])
     order = store.get_order(record.order_id)
     if order is None:

@@ -137,11 +137,66 @@ def test_no_challenge_and_wrong_product_is_fake() -> None:
 
 
 def test_reused_listing_photo_is_fake() -> None:
+    # Ảnh [1] là ảnh shop lấy lại: không thể có cử chỉ của thử thách vừa cấp.
     images = [CLAIM_IMAGES[0], LISTING[0], CLAIM_IMAGES[2]]
-    result, _ = run(images=images)
+    result, _ = run({"gesture_image1": "none", "gesture_image2": "ok_sign"}, images=images)
     forensics = signal(result, "forensics")
     assert "ảnh shop" in forensics.detail
     assert result.verdict == "SUSPECTED_FAKE"
+
+
+def test_same_background_as_listing_is_not_fake_when_challenge_seen() -> None:
+    """Người mua chụp cùng mặt bàn với ảnh shop: ảnh [1] có cử chỉ nên chỉ trừ nhẹ, không kết luận giả."""
+    images = [CLAIM_IMAGES[0], LISTING[0], CLAIM_IMAGES[2]]
+    result, _ = run(images=images)
+    assert "Nền ảnh giống ảnh shop" in signal(result, "forensics").detail
+    assert signal(result, "forensics").score == 80
+    assert result.verdict == "TRUSTED"
+
+
+def test_wrong_item_scoring_and_never_auto_refund() -> None:
+    result, nova = run(
+        {"damage_visible": False, "damage_type": "none", "item_clearly_visible": 95},
+        {"same_product": 90, "claimed_difference_shown": 92},
+        description="Sai màu",
+        claim_type="wrong_item",
+        variant="Đen, Size L",
+    )
+    product = signal(result, "product_match")
+    evidence = signal(result, "damage_plausibility")
+    assert product.label == "Đúng sai khác đã khai" and product.score == 92
+    assert evidence.label == "Ảnh rõ phần sai khác" and evidence.score >= 75
+    assert result.verdict == "TRUSTED"  # không thấy vết hỏng không bị hạ với khiếu nại giao sai
+    assert result.recommended_action == "HUMAN_REVIEW"
+    assert result.summary == "Ảnh thật, cần shop đối chiếu sản phẩm đã giao"
+    product_prompt = next(p for p in nova.prompts if "claimed_difference_shown" in p)
+    assert "Đen, Size L" in product_prompt and "Sai màu" in product_prompt
+
+
+def test_wrong_item_identical_to_listing_scores_low() -> None:
+    result, _ = run(
+        {"item_clearly_visible": 90},
+        {"same_product": 95, "claimed_difference_shown": 5},
+        description="Sai màu",
+        claim_type="wrong_item",
+    )
+    assert signal(result, "product_match").status == "fail"
+    assert result.recommended_action != "REFUND"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Sai màu", "wrong_item"),
+        ("Thiếu phụ kiện — hộp thiếu cáp", "wrong_item"),
+        ("Vỡ, mẻ", "damaged"),
+        ("", "damaged"),
+    ],
+)
+def test_claim_type_of(text: str, expected: str) -> None:
+    from app.ai.pipeline import claim_type_of
+
+    assert claim_type_of(text) == expected
 
 
 def test_photo_taken_before_challenge_is_fake() -> None:
