@@ -20,17 +20,17 @@ FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy tr
 
 ## AI
 
-Mỗi lần thẩm định gọi Nova 2 lần song song: một lần đọc bằng chứng (mã, cử chỉ, góc, vết hỏng trên 3 ảnh), một lần so ảnh khiếu nại với ảnh shop đăng bán. Mô hình chỉ mô tả những gì thấy; điểm và kết luận do code tính.
+Mỗi lần thẩm định gọi Nova 3 lần song song: một lần đọc bằng chứng (mã, cử chỉ, góc, vết hỏng trên 3 ảnh), một lần hỏi riêng cử chỉ chỉ với ảnh [1] (hỏi gộp thì Nova hay gọi sai tên cử chỉ khi tay giơ trước váy, áo treo), một lần so ảnh khiếu nại với ảnh shop đăng bán. Mô hình chỉ mô tả những gì thấy; điểm và kết luận do code tính.
 
 | Tín hiệu | Trọng số | Cách tính |
 | --- | --- | --- |
-| `challenge` | 40 | Mã đúng ở ảnh [2] 60 điểm (ở ảnh khác 35), đúng cử chỉ 25, đúng góc 15 (chỉ khi thấy mã). Thiếu mã hoặc sai cử chỉ thì tối đa 50 |
-| `product_match` | 25 | Nova so với tối đa 2 ảnh shop. `DH-FREE` hoặc shop chưa có ảnh: `not_applicable`, chia lại trọng số |
+| `challenge` | 40 | Mã đúng ở ảnh [2] 60 điểm (ở ảnh khác 35), đúng cử chỉ 25, đúng góc 15 (chỉ khi thấy mã). Thiếu mã hoặc sai cử chỉ thì tối đa 50. Cử chỉ đạt nếu lần hỏi chính hoặc lần hỏi riêng thấy đúng, hoặc số ngón duỗi khớp (chữ V 2 ngón, xòe tay 4–5 ngón, nắm tay 0); ở ảnh [2] chỉ nhận chữ V và xòe tay vì bàn tay cầm thẻ mã hay bị đọc thành ngón cái hoặc nắm tay |
+| `product_match` | 25 | Nova so với tối đa 2 ảnh shop. Khiếu nại giao sai: chấm ảnh có cho thấy đúng sai khác đã khai so với hàng đã đặt (nhãn "Đúng sai khác đã khai"). `DH-FREE` hoặc shop chưa có ảnh: `not_applicable`, chia lại trọng số |
 | `angle_consistency` | 15 | Trung bình "cùng món đồ" và "cùng lần chụp" giữa 3 ảnh |
 | `damage_plausibility` | 10 | 60% độ hợp lý của vết hỏng, 40% ngược với dấu hiệu tạo hoặc sửa ảnh; không thấy vết hỏng thì tối đa 30. Nova phân loại vết hỏng (nứt, mẻ, vỡ, rách, bẩn, héo, móp, khác); lệch với lý do, mô tả của người mua thì trừ 30 (lệch trong cùng nhóm như nứt và mẻ chỉ trừ 10) |
-| `forensics` | 10 | Không dùng mô hình: giờ chụp so với lúc cấp thử thách, siêu dữ liệu AI hoặc phần mềm sửa ảnh, ảnh gần trùng ảnh shop (dHash 256 bit, ngưỡng 92), ảnh gần trùng nhưng không y hệt ảnh của một khiếu nại trước (1–40 bit: ảnh cũ bị sửa mã hoặc sửa vết hỏng; dHash lưu trong `claims.evidence`), ảnh trùng nhau, ảnh PNG. Thiếu EXIF không bị trừ vì app chụp qua canvas |
+| `forensics` | 10 | Không dùng mô hình: giờ chụp so với lúc cấp thử thách, siêu dữ liệu AI hoặc phần mềm sửa ảnh, ảnh gần trùng ảnh shop (dHash 256 bit, ngưỡng 92), ảnh gần trùng nhưng không y hệt ảnh của một khiếu nại trước (1–24 bit: ảnh cũ bị sửa mã hoặc sửa vết hỏng, đo trên eval là 4–18 bit; dHash lưu trong `claims.evidence`), ảnh trùng nhau, ảnh PNG. Thiếu EXIF không bị trừ vì app chụp qua canvas |
 
-Kết luận theo điểm (TRUSTED ≥ 75, NEED_MORE_EVIDENCE 40–74, SUSPECTED_FAKE < 40), rồi áp quy tắc an toàn: (1) thử thách chưa đạt thì không TRUSTED; (2) pháp y có dấu hiệu mạnh thì SUSPECTED_FAKE; (3) không thấy mã và cử chỉ trong ảnh nét, kèm sản phẩm hoặc vết hỏng ở mức fail, thì SUSPECTED_FAKE; (4) ảnh mờ, tối mà không có dấu hiệu pháp y mạnh thì chỉ NEED_MORE_EVIDENCE; (5) không thấy vết hỏng thì không TRUSTED (gợi ý chụp cận và nghiêng đèn); (6) Nova thấy ảnh chụp lại màn hình (≥ 70) thì SUSPECTED_FAKE. Không quy tắc nào nâng kết luận lên TRUSTED.
+Kết luận theo điểm (TRUSTED ≥ 75, NEED_MORE_EVIDENCE 40–74, SUSPECTED_FAKE < 40), rồi áp quy tắc an toàn: (1) thử thách chưa đạt thì không TRUSTED; (2) pháp y có dấu hiệu mạnh thì SUSPECTED_FAKE; (3) không thấy mã và cử chỉ trong ảnh nét, kèm sản phẩm hoặc vết hỏng ở mức fail, thì SUSPECTED_FAKE; (4) ảnh mờ, tối mà không có dấu hiệu pháp y mạnh thì chỉ NEED_MORE_EVIDENCE; (5) không thấy vết hỏng thì không TRUSTED (gợi ý chụp cận và nghiêng đèn); (6) Nova thấy ảnh chụp lại màn hình (≥ 70) thì SUSPECTED_FAKE; (7) không thấy dấu hiệu nào của thử thách nhưng đọc được một thẻ mã khác (ảnh của lần chụp khác) thì SUSPECTED_FAKE; (8) chưa đạt thử thách và sản phẩm khác hẳn ảnh shop (≤ 20) thì SUSPECTED_FAKE; (9) khiếu nại giao sai mà ảnh không cho thấy sai khác đã khai thì không TRUSTED. Khiếu nại giao sai không bao giờ được gợi ý REFUND: TRUSTED chuyển HUMAN_REVIEW để shop đối chiếu. Không quy tắc nào nâng kết luận lên TRUSTED.
 
 Chống chèn lệnh qua ảnh: lời nhắc hệ thống nói chữ trong ảnh là dữ liệu; mô hình không được biết mã, cử chỉ, góc cần có (chỉ đọc mã và chọn từ danh sách cố định); câu trả lời được kiểm theo schema và kẹp về 0–100.
 
@@ -56,6 +56,17 @@ Migration chạy lại được an toàn (bảng dùng `IF NOT EXISTS`, dữ li�
 ```powershell
 .venv\Scripts\python scripts\upload_product_images.py
 ```
+
+3. Chạy [`migrations/003_dong_bo_du_lieu.sql`](migrations/003_dong_bo_du_lieu.sql): ghi lại dữ liệu đã chỉnh tay trên Supabase ngày 02/12 (áo ba lỗ đen DH-240094, DH-FREE luôn ở trạng thái Đã giao).
+4. Chạy [`migrations/004_san_pham_moi.sql`](migrations/004_san_pham_moi.sql): thêm 7 đơn DH-240121 đến DH-240127 (cốc có quai, áo polo đen, áo polo trắng, quần short, 3 váy dạ hội), hạn đổi trả 31/12/2026. Chạy lại an toàn (`ON CONFLICT DO NOTHING`).
+5. Chạy lại `scripts/upload_product_images.py` để điền ảnh cho các đơn mới (ảnh ở `eval/products/<mã đơn>/`).
+6. Nạp ca demo cho trang `/thu-ngay` (8 ca, lấy ảnh từ `eval/cases`):
+
+```powershell
+.venv\Scripts\python scripts\seed_demo_cases.py --force
+```
+
+`--force` ghi đè ca đã có (kể cả chỉnh tay trên Supabase) và xóa các ca đã thay (`demo-bat-anh-ai`).
 
 Hạn đổi trả của đơn mẫu là 14 ngày kể từ lúc chạy migration. Muốn gia hạn (ví dụ để giám khảo dùng đến hết 11/12):
 

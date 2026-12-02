@@ -585,6 +585,7 @@ def verify(
     evidence_prompt = prompts.EVIDENCE_PROMPT.format(
         category_hint=prompts.CATEGORY_HINTS.get(inp.category, "household item"),
         description=inp.description.replace('"', "'")[:500],
+        claim_note=prompts.CLAIM_NOTE if inp.description.strip() else "",
     )
     use_product = inp.product_applicable and bool(inp.listing_images)
 
