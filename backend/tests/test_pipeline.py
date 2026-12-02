@@ -450,3 +450,44 @@ def test_edited_reuse_through_endpoint(client: TestClient, store: MemoryStore) -
     body = second.json()
     assert body["verdict"] == "SUSPECTED_FAKE"
     assert "khiếu nại trước" in next(s for s in body["signals"] if s["id"] == "forensics")["detail"]
+
+
+def test_fake_claims_do_not_poison_reuse_check(client: TestClient, store: MemoryStore) -> None:
+    """Ảnh sửa từ ảnh thật bị bắt là giả; sau đó chính ảnh thật gửi lên không được bị bắt nhầm."""
+
+    def send(order_id: str, images: list[bytes]):
+        challenge = client.post("/api/v1/challenge", json={"order_id": order_id}).json()
+        return client.post(
+            "/api/v1/verify-claim",
+            data={
+                "challenge_id": challenge["challenge_id"],
+                "order_id": order_id,
+                "captured_at": [datetime.now(UTC).isoformat().replace("+00:00", "Z")] * 3,
+            },
+            files=[("images", (f"{i}.jpg", data, "image/jpeg")) for i, data in enumerate(images)],
+        ).json()
+
+    original = [photo(7), photo(8), photo(9)]
+    fake = [original[0], original[1], edited(original[2], box=(100, 70, 125, 90))]
+    from app.ai.forensics import dhash
+    from app.storage.base import ClaimRecord
+
+    # Một khiếu nại giả đã lưu sẵn với dHash của ảnh sửa.
+    hashes = [dhash(Image.open(io.BytesIO(data))) for data in fake]
+    store.insert_claim(
+        ClaimRecord(
+            claim_id="clm_fake",
+            order_id="DH-240093",
+            buyer_id="usr_buyer_1",
+            buyer_name=None,
+            description="",
+            status="pending_review",
+            source="eval",
+            submitted_at=datetime.now(UTC),
+            verdict="SUSPECTED_FAKE",
+            score=30,
+            evidence=[{"image_index": i, "dhash": format(h, "x")} for i, h in enumerate(hashes)],
+        )
+    )
+    body = send("DH-240117", original)
+    assert body["verdict"] == "TRUSTED"

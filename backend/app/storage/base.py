@@ -174,7 +174,11 @@ class Store(Protocol):
         """Chỉ cập nhật khi khiếu nại đang pending_review (nguyên tử). Trả True nếu đã cập nhật."""
 
     def recent_image_hashes(self, limit: int = 1000) -> list[int]:
-        """dHash ảnh [1], [2] của các khiếu nại gần nhất, để phát hiện ảnh cũ bị sửa rồi gửi lại."""
+        """dHash ảnh [1], [2] của các khiếu nại gần nhất KHÔNG bị kết luận SUSPECTED_FAKE.
+
+        Bỏ khiếu nại nghi giả vì ảnh của chúng thường là bản sửa từ một ảnh thật; nếu giữ lại, chính
+        ảnh thật gửi sau sẽ "gần trùng ảnh đã sửa" và bị bắt nhầm.
+        """
 
     def count_claims_since(self, since: datetime) -> int:
         """Số lần thẩm định từ mốc này (mọi nguồn), để giữ trần lượt gọi mô hình mỗi ngày."""
