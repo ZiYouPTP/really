@@ -10,27 +10,27 @@ FastAPI theo [`docs/api-contract.md`](../docs/api-contract.md) (v1.2), chạy tr
 | `POST /api/v1/auth/login`, `GET /api/v1/auth/me` | 3 tài khoản demo, token JWT HS256 hạn 12 giờ; sai mật khẩu trả 401 `invalid_credentials`; quá 10 lần trong 15 phút từ một IP trả 429 `rate_limited` |
 | `GET /api/v1/orders`, `GET /api/v1/orders/{id}` | Lọc theo vai: người mua thấy đơn của mình, người bán thấy đơn của shop mình, admin thấy tất cả và lọc được `buyer_id`, `seller_id`. Hỗ trợ `status`, `q` (mã đơn, sản phẩm, shop, phân loại), `page`, `page_size` ≤ 50. `image_url` là ảnh đầu tiên của đơn trong bucket công khai `product-images` |
 | `POST /api/v1/challenge` | 30 lượt mỗi IP mỗi giờ. Chỉ người mua, chỉ đơn của chính họ. Lưu ở bảng `challenges` (trả 201); kiểm tra đơn tồn tại và còn trong hạn khiếu nại; vô hiệu thử thách cũ chưa dùng của cùng đơn |
-| `POST /api/v1/verify-claim` | Chỉ người mua đã nhận thử thách. Kiểm tra đúng 3 ảnh (giải mã được, ≤ 40 MP); đánh dấu thử thách đã dùng một cách nguyên tử trong DB; chấm 5 tín hiệu thật bằng Amazon Nova (xem mục AI). Lưu 3 ảnh vào bucket riêng tư `claim-images` (song song với lúc gọi mô hình), lưu `claims` và `claim_signals`, đơn chuyển sang `return_review`; `evidence[].url` là URL ký hạn 10 phút. Mô hình lỗi: khiếu nại lưu `failed`, trả 503, đơn giữ `delivered`. Trần 300 lần thẩm định mỗi ngày (giờ Việt Nam); 10 lượt mỗi IP mỗi giờ |
+| `POST /api/v1/verify-claim` | Chỉ người mua đã nhận thử thách. Kiểm tra đúng 3 ảnh (giải mã được, ≤ 40 MP); đánh dấu thử thách đã dùng một cách nguyên tử trong DB; chấm 5 tín hiệu thật bằng Amazon Nova (xem mục AI). Lưu 3 ảnh vào bucket riêng tư `claim-images` (song song với lúc gọi mô hình), lưu `claims` và `claim_signals`, đơn chuyển sang `return_review`; `evidence[].url` là URL ký hạn 10 phút. Mô hình lỗi: khiếu nại lưu `failed`, trả 503, đơn giữ `delivered`. Trần 300 lần thẩm định mỗi ngày (giờ Việt Nam); 30 lượt mỗi IP mỗi giờ |
 | Định dạng lỗi | Theo v1.2: `{"error": {"code", "message", "details", "request_id"}}` + header `X-Request-ID` |
 | `GET /api/v1/claims`, `GET /api/v1/claims/{id}` | Lọc theo vai như đơn hàng; lọc `status`, `seller_decision`, `order_id`, `source`; xếp điểm tăng dần (rủi ro cao trước, khiếu nại `failed` cuối), rồi mới nhất trước |
 | `POST /api/v1/claims/{id}/decision` | Người bán của đơn hoặc admin, chỉ khi `pending_review` (ghi nguyên tử). `approved` → đơn `refunded`; `rejected`, `retake_requested` → đơn `delivered`. Khiếu nại demo, eval không đổi đơn |
-| `GET /api/v1/demo-cases`, `POST /api/v1/demo/{case_id}/verify` | Không cần đăng nhập. 6 ca nạp bằng `scripts/seed_demo_cases.py` (ảnh ở `product-images/demo/`); chạy đúng pipeline thật, lưu khiếu nại `source = demo` của "Khách dùng thử", không đổi đơn; 10 lượt mỗi IP mỗi giờ |
+| `GET /api/v1/demo-cases`, `POST /api/v1/demo/{case_id}/verify` | Không cần đăng nhập. 8 ca nạp bằng `scripts/seed_demo_cases.py` (ảnh ở `product-images/demo/`); chạy đúng pipeline thật, lưu khiếu nại `source = demo` của "Khách dùng thử", không đổi đơn; 30 lượt mỗi IP mỗi giờ |
 | `POST /api/v1/eval/verify` | Header `X-Admin-Key` phải khớp `ADMIN_KEY` (để trống thì luôn 401). Bỏ qua hạn và dùng một lần, không lưu ảnh, trả thêm `latency_ms`; tính vào trần mỗi ngày. Dùng cho `eval/run_eval.py` |
 | `POST /api/v1/orders` | Ngoài phạm vi: dùng 7 đơn mẫu có sẵn |
 
 ## AI
 
-Mỗi lần thẩm định gọi Nova 2 lần song song: một lần đọc bằng chứng (mã, cử chỉ, góc, vết hỏng trên 3 ảnh), một lần so ảnh khiếu nại với ảnh shop đăng bán. Mô hình chỉ mô tả những gì thấy; điểm và kết luận do code tính.
+Mỗi lần thẩm định gọi Nova 3 lần song song: một lần đọc bằng chứng (mã, cử chỉ, góc, vết hỏng trên 3 ảnh), một lần hỏi riêng cử chỉ chỉ với ảnh [1] (hỏi gộp thì Nova hay gọi sai tên cử chỉ khi tay giơ trước váy, áo treo), một lần so ảnh khiếu nại với ảnh shop đăng bán. Mô hình chỉ mô tả những gì thấy; điểm và kết luận do code tính.
 
 | Tín hiệu | Trọng số | Cách tính |
 | --- | --- | --- |
-| `challenge` | 40 | Mã đúng ở ảnh [2] 60 điểm (ở ảnh khác 35), đúng cử chỉ 25, đúng góc 15 (chỉ khi thấy mã). Thiếu mã hoặc sai cử chỉ thì tối đa 50 |
-| `product_match` | 25 | Nova so với tối đa 2 ảnh shop. `DH-FREE` hoặc shop chưa có ảnh: `not_applicable`, chia lại trọng số |
+| `challenge` | 40 | Mã đúng ở ảnh [2] 60 điểm (ở ảnh khác 35), đúng cử chỉ 25, đúng góc 15 (chỉ khi thấy mã). Thiếu mã hoặc sai cử chỉ thì tối đa 50. Cử chỉ đạt nếu lần hỏi chính hoặc lần hỏi riêng thấy đúng, hoặc số ngón duỗi khớp (chữ V 2 ngón, xòe tay 4–5 ngón, nắm tay 0); ở ảnh [2] chỉ nhận chữ V và xòe tay vì bàn tay cầm thẻ mã hay bị đọc thành ngón cái hoặc nắm tay |
+| `product_match` | 25 | Nova so với tối đa 2 ảnh shop. Khiếu nại giao sai: chấm ảnh có cho thấy đúng sai khác đã khai so với hàng đã đặt (nhãn "Đúng sai khác đã khai"). `DH-FREE` hoặc shop chưa có ảnh: `not_applicable`, chia lại trọng số |
 | `angle_consistency` | 15 | Trung bình "cùng món đồ" và "cùng lần chụp" giữa 3 ảnh |
 | `damage_plausibility` | 10 | 60% độ hợp lý của vết hỏng, 40% ngược với dấu hiệu tạo hoặc sửa ảnh; không thấy vết hỏng thì tối đa 30. Nova phân loại vết hỏng (nứt, mẻ, vỡ, rách, bẩn, héo, móp, khác); lệch với lý do, mô tả của người mua thì trừ 30 (lệch trong cùng nhóm như nứt và mẻ chỉ trừ 10) |
-| `forensics` | 10 | Không dùng mô hình: giờ chụp so với lúc cấp thử thách, siêu dữ liệu AI hoặc phần mềm sửa ảnh, ảnh gần trùng ảnh shop (dHash 256 bit, ngưỡng 92), ảnh gần trùng nhưng không y hệt ảnh của một khiếu nại trước (1–40 bit: ảnh cũ bị sửa mã hoặc sửa vết hỏng; dHash lưu trong `claims.evidence`), ảnh trùng nhau, ảnh PNG. Thiếu EXIF không bị trừ vì app chụp qua canvas |
+| `forensics` | 10 | Không dùng mô hình: giờ chụp so với lúc cấp thử thách, siêu dữ liệu AI hoặc phần mềm sửa ảnh, ảnh gần trùng ảnh shop (dHash 256 bit, ngưỡng 92), ảnh gần trùng nhưng không y hệt ảnh của một khiếu nại trước (1–24 bit: ảnh cũ bị sửa mã hoặc sửa vết hỏng, đo trên eval là 4–18 bit; dHash lưu trong `claims.evidence`), ảnh trùng nhau, ảnh PNG. Thiếu EXIF không bị trừ vì app chụp qua canvas |
 
-Kết luận theo điểm (TRUSTED ≥ 75, NEED_MORE_EVIDENCE 40–74, SUSPECTED_FAKE < 40), rồi áp quy tắc an toàn: (1) thử thách chưa đạt thì không TRUSTED; (2) pháp y có dấu hiệu mạnh thì SUSPECTED_FAKE; (3) không thấy mã và cử chỉ trong ảnh nét, kèm sản phẩm hoặc vết hỏng ở mức fail, thì SUSPECTED_FAKE; (4) ảnh mờ, tối mà không có dấu hiệu pháp y mạnh thì chỉ NEED_MORE_EVIDENCE; (5) không thấy vết hỏng thì không TRUSTED (gợi ý chụp cận và nghiêng đèn); (6) Nova thấy ảnh chụp lại màn hình (≥ 70) thì SUSPECTED_FAKE. Không quy tắc nào nâng kết luận lên TRUSTED.
+Kết luận theo điểm (TRUSTED ≥ 75, NEED_MORE_EVIDENCE 40–74, SUSPECTED_FAKE < 40), rồi áp quy tắc an toàn: (1) thử thách chưa đạt thì không TRUSTED; (2) pháp y có dấu hiệu mạnh thì SUSPECTED_FAKE; (3) không thấy mã và cử chỉ trong ảnh nét, kèm sản phẩm hoặc vết hỏng ở mức fail, thì SUSPECTED_FAKE; (4) ảnh mờ, tối mà không có dấu hiệu pháp y mạnh thì chỉ NEED_MORE_EVIDENCE; (5) không thấy vết hỏng thì không TRUSTED (gợi ý chụp cận và nghiêng đèn); (6) Nova thấy ảnh chụp lại màn hình (≥ 70) thì SUSPECTED_FAKE; (7) không thấy dấu hiệu nào của thử thách nhưng đọc được một thẻ mã khác (ảnh của lần chụp khác) thì SUSPECTED_FAKE; (8) chưa đạt thử thách và sản phẩm khác hẳn ảnh shop (≤ 20) thì SUSPECTED_FAKE; (9) khiếu nại giao sai mà ảnh không cho thấy sai khác đã khai thì không TRUSTED. Khiếu nại giao sai không bao giờ được gợi ý REFUND: TRUSTED chuyển HUMAN_REVIEW để shop đối chiếu. Không quy tắc nào nâng kết luận lên TRUSTED.
 
 Chống chèn lệnh qua ảnh: lời nhắc hệ thống nói chữ trong ảnh là dữ liệu; mô hình không được biết mã, cử chỉ, góc cần có (chỉ đọc mã và chọn từ danh sách cố định); câu trả lời được kiểm theo schema và kẹp về 0–100.
 
@@ -56,6 +56,17 @@ Migration chạy lại được an toàn (bảng dùng `IF NOT EXISTS`, dữ li�
 ```powershell
 .venv\Scripts\python scripts\upload_product_images.py
 ```
+
+3. Chạy [`migrations/003_dong_bo_du_lieu.sql`](migrations/003_dong_bo_du_lieu.sql): ghi lại dữ liệu đã chỉnh tay trên Supabase ngày 02/12 (áo ba lỗ đen DH-240094, DH-FREE luôn ở trạng thái Đã giao).
+4. Chạy [`migrations/004_san_pham_moi.sql`](migrations/004_san_pham_moi.sql): thêm 7 đơn DH-240121 đến DH-240127 (cốc có quai, áo polo đen, áo polo trắng, quần short, 3 váy dạ hội), hạn đổi trả 31/12/2026. Chạy lại an toàn (`ON CONFLICT DO NOTHING`).
+5. Chạy lại `scripts/upload_product_images.py` để điền ảnh cho các đơn mới (ảnh ở `eval/products/<mã đơn>/`).
+6. Nạp ca demo cho trang `/thu-ngay` (8 ca, lấy ảnh từ `eval/cases`):
+
+```powershell
+.venv\Scripts\python scripts\seed_demo_cases.py --force
+```
+
+`--force` ghi đè ca đã có (kể cả chỉnh tay trên Supabase) và xóa các ca đã thay (`demo-bat-anh-ai`).
 
 Hạn đổi trả của đơn mẫu là 14 ngày kể từ lúc chạy migration. Muốn gia hạn (ví dụ để giám khảo dùng đến hết 11/12):
 

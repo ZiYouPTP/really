@@ -118,6 +118,8 @@ class Evidence(BaseModel):
 
 class Claim(BaseModel):
     claim_id: str
+    # damaged: hàng hỏng; wrong_item: giao sai (màu, mẫu, size, thiếu phụ kiện), luôn để shop quyết định.
+    claim_type: Literal["damaged", "wrong_item"] = "damaged"
     order_id: str
     buyer_id: str
     buyer_name: str

@@ -1,0 +1,21 @@
+{
+  "case_id": "real-polo-405",
+  "order_id": "DH-240123",
+  "product": "Áo polo cổ bẻ thêu chữ",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "difficulty": "medium",
+  "challenge": {
+    "code": "405",
+    "gesture": "Giơ 2 ngón tay chữ V",
+    "angle": "Chụp từ trên xuống"
+  },
+  "issue": "Bẩn, ố vải",
+  "description": "Lưng áo dính mực và ố bẩn",
+  "source": [
+    "DATA-02/ao-polo-hu-that/0.jpg",
+    "DATA-02/ao-polo-hu-that/1.jpg",
+    "DATA-02/ao-polo-hu-that/2.jpg"
+  ],
+  "note": "Ảnh [0] cắt cận vết mực từ 0.jpg"
+}

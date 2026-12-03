@@ -1,0 +1,9 @@
+# Vercel chỉ cần frontend (Root Directory = frontend)
+backend
+eval
+docs
+.claude
+.kiro
+PROMPT-*.md
+frontend/node_modules
+frontend/.next

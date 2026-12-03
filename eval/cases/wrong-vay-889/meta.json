@@ -1,0 +1,21 @@
+{
+  "case_id": "wrong-vay-889",
+  "order_id": "DH-240126",
+  "product": "Váy dạ hội cổ đổ đỏ rượu vang",
+  "group": "wrong_item",
+  "expected_verdict": "TRUSTED",
+  "difficulty": "easy",
+  "challenge": {
+    "code": "889",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp nghiêng"
+  },
+  "issue": "Sai màu",
+  "description": "Giao sai màu: đặt váy cổ đổ đỏ rượu vang, nhận váy cổ đổ màu hồng",
+  "source": [
+    "DATA-02/DEMO-02/0.jpg",
+    "DATA-02/DEMO-02/1.jpg",
+    "DATA-02/DEMO-02/2.jpg"
+  ],
+  "note": "DEMO-02: váy cổ đổ màu hồng so với vay_02 đỏ rượu vang"
+}

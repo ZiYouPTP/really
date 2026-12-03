@@ -22,7 +22,12 @@ LISTING = [make_image(100), make_image(101)]
 
 
 class ScriptedNova:
-    def __init__(self, evidence: dict | None = None, product: dict | None = None) -> None:
+    def __init__(
+        self,
+        evidence: dict | None = None,
+        product: dict | None = None,
+        gesture: dict | Exception | None = None,
+    ) -> None:
         self.evidence = {
             **GOOD_EVIDENCE,
             "code_image2": "305",
@@ -31,13 +36,23 @@ class ScriptedNova:
             **(evidence or {}),
         }
         self.product = {"same_product": 90, **(product or {})}
+        # Lần hỏi riêng về cử chỉ: mặc định trả đúng cử chỉ, số ngón như ảnh [1] của lần hỏi chính.
+        self.gesture = gesture
         self.prompts: list[str] = []
         self.systems: list[str] = []
 
     def ask_json(self, system: str, prompt: str, images: list, **_: object) -> ModelReply:
         self.systems.append(system)
         self.prompts.append(prompt)
-        data = self.product if "same_product" in prompt else self.evidence
+        if "extended_fingers" in prompt:
+            if isinstance(self.gesture, Exception):
+                raise self.gesture
+            data = self.gesture or {
+                "gesture": self.evidence.get("gesture_image1"),
+                "extended_fingers": self.evidence.get("fingers_image1"),
+            }
+        else:
+            data = self.product if "same_product" in prompt else self.evidence
         return ModelReply(data=dict(data), latency_ms=1, attempts=1)
 
 
@@ -59,8 +74,9 @@ def make_input(**overrides) -> VerifyInput:
     return VerifyInput(**values)
 
 
-def run(evidence: dict | None = None, product: dict | None = None, **overrides):
-    nova = ScriptedNova(evidence, product)
+def run(evidence: dict | None = None, product: dict | None = None, focus=None, **overrides):
+    """focus: câu trả lời của lần hỏi riêng về cử chỉ (dict, hoặc Exception để giả lập lỗi)."""
+    nova = ScriptedNova(evidence, product, focus)
     return verify(make_input(**overrides), nova, now=NOW), nova
 
 
@@ -78,7 +94,7 @@ def test_real_claim_is_trusted() -> None:
     assert result.verdict == "TRUSTED"
     assert result.score >= 75
     assert result.recommended_action == "REFUND"
-    assert len(nova.prompts) == 2  # một lần cho bằng chứng, một lần cho sản phẩm, chạy song song
+    assert len(nova.prompts) == 3  # bằng chứng, cử chỉ (chỉ ảnh [1]), sản phẩm: chạy song song
     assert signal(result, "challenge").regions[0].image_index == 2
 
 
@@ -95,6 +111,45 @@ def test_wrong_gesture_is_never_trusted() -> None:
     assert "nắm tay" in challenge.detail
     assert result.verdict == "NEED_MORE_EVIDENCE"
     assert result.recommended_action == "REQUEST_MORE_PHOTOS"
+
+
+def test_focused_gesture_call_corrects_main_reading() -> None:
+    """Lần hỏi chính gọi xòe bàn tay là dấu OK; lần hỏi riêng chỉ với ảnh [1] thấy đúng 5 ngón duỗi."""
+    result, nova = run(
+        {"gesture_image1": "ok_sign"},
+        focus={"gesture": "open_palm", "extended_fingers": 5},
+        gesture="Xòe bàn tay",
+    )
+    assert signal(result, "challenge").score == 100
+    assert result.verdict == "TRUSTED"
+    focus_prompt = next(p for p in nova.prompts if "extended_fingers" in p)
+    assert "Xòe" not in focus_prompt and "open_palm" in focus_prompt  # mô hình không biết cử chỉ được yêu cầu
+
+
+@pytest.mark.parametrize(("gesture", "fingers"), [("Giơ 2 ngón tay chữ V", 2), ("Xòe bàn tay", 4)])
+def test_focused_finger_count_accepts_distinct_gestures(gesture: str, fingers: int) -> None:
+    result, _ = run(
+        {"gesture_image1": "thumbs_up"},
+        focus={"gesture": "thumbs_up", "extended_fingers": fingers},
+        gesture=gesture,
+    )
+    assert "đúng cử chỉ" in signal(result, "challenge").detail
+
+
+def test_focused_gesture_does_not_hide_wrong_gesture() -> None:
+    """Nắm tay thay vì chữ V: cả hai lần hỏi đều thấy nắm tay, thử thách vẫn chưa đạt."""
+    result, _ = run(
+        {"gesture_image1": "fist", "fingers_image1": 0},
+        focus={"gesture": "fist", "extended_fingers": 0},
+        gesture="Giơ 2 ngón tay chữ V",
+    )
+    assert 'cử chỉ là "nắm tay"' in signal(result, "challenge").detail
+    assert result.verdict == "NEED_MORE_EVIDENCE"
+
+
+def test_focused_gesture_failure_falls_back_to_main_reading() -> None:
+    result, _ = run(focus=ApiError("verification_unavailable", 503, "x"))
+    assert result.verdict == "TRUSTED"
 
 
 def test_wrong_code_is_never_trusted() -> None:
@@ -136,12 +191,129 @@ def test_no_challenge_and_wrong_product_is_fake() -> None:
     assert result.recommended_action == "HUMAN_REVIEW"
 
 
+def test_old_session_photo_with_other_code_and_gesture_is_fake() -> None:
+    """Ảnh cũ (AI sửa thêm vết hỏng) mang thẻ mã và cử chỉ của lần chụp trước: không khớp gì thử thách mới."""
+    result, _ = run(
+        {"code_image2": "889", "gesture_image1": "open_palm", "fingers_image1": 5},
+        {"same_product": 90},
+        code="472",
+        gesture="Giơ ngón cái",
+    )
+    assert signal(result, "challenge").score == 0
+    assert result.verdict == "SUSPECTED_FAKE"
+    assert "889" in result.explanation
+
+
+def test_wrong_code_but_right_gesture_is_not_fake() -> None:
+    """Người mua thật ghi nhầm mã nhưng đúng cử chỉ: chỉ yêu cầu chụp lại."""
+    result, _ = run({"code_image2": "428"}, code="482")
+    assert result.verdict == "NEED_MORE_EVIDENCE"
+
+
+def test_clearly_different_product_without_challenge_is_fake() -> None:
+    """Hoa khác loại gửi cho đơn hoa: đúng cử chỉ nhưng không có mã, sản phẩm khác hẳn."""
+    result, _ = run(
+        # Các tín hiệu khác cao (như ca thật trên Nova): điểm tổng 45, chỉ quy tắc này hạ xuống Nghi giả.
+        {
+            "code_image2": "100",
+            "gesture_image1": "thumbs_up",
+            "same_item_all_images": 100,
+            "same_session": 100,
+            "damage_plausibility": 100,
+            "editing_signs": 0,
+        },
+        {"same_product": 0},
+        code="615",
+        gesture="Giơ ngón cái",
+    )
+    assert result.score >= 40 and result.verdict == "SUSPECTED_FAKE"
+    assert "khác hẳn sản phẩm" in result.explanation
+
+
+def test_clearly_different_product_with_challenge_passed_is_not_fake() -> None:
+    """Đúng thử thách: ảnh chụp thật, sản phẩm lệch thì để shop xem, không buộc tội."""
+    result, _ = run(product={"same_product": 0})
+    assert result.verdict != "SUSPECTED_FAKE"
+
+
 def test_reused_listing_photo_is_fake() -> None:
+    # Ảnh [1] là ảnh shop lấy lại: không thể có cử chỉ của thử thách vừa cấp.
     images = [CLAIM_IMAGES[0], LISTING[0], CLAIM_IMAGES[2]]
-    result, _ = run(images=images)
+    result, _ = run({"gesture_image1": "none", "gesture_image2": "ok_sign"}, images=images)
     forensics = signal(result, "forensics")
     assert "ảnh shop" in forensics.detail
     assert result.verdict == "SUSPECTED_FAKE"
+
+
+def test_same_background_as_listing_is_not_fake_when_challenge_seen() -> None:
+    """Người mua chụp cùng mặt bàn với ảnh shop: ảnh [1] có cử chỉ nên chỉ trừ nhẹ, không kết luận giả."""
+    images = [CLAIM_IMAGES[0], LISTING[0], CLAIM_IMAGES[2]]
+    result, _ = run(images=images)
+    assert "Nền ảnh giống ảnh shop" in signal(result, "forensics").detail
+    assert signal(result, "forensics").score == 80
+    assert result.verdict == "TRUSTED"
+
+
+def test_wrong_item_scoring_and_never_auto_refund() -> None:
+    result, nova = run(
+        {"damage_visible": False, "damage_type": "none", "item_clearly_visible": 95},
+        {"same_product": 90, "claimed_difference_shown": 92},
+        description="Sai màu",
+        claim_type="wrong_item",
+        variant="Đen, Size L",
+    )
+    product = signal(result, "product_match")
+    evidence = signal(result, "damage_plausibility")
+    assert product.label == "Đúng sai khác đã khai" and product.score == 92
+    assert evidence.label == "Ảnh rõ phần sai khác" and evidence.score >= 75
+    assert result.verdict == "TRUSTED"  # không thấy vết hỏng không bị hạ với khiếu nại giao sai
+    assert result.recommended_action == "HUMAN_REVIEW"
+    assert result.summary == "Ảnh thật, cần shop đối chiếu sản phẩm đã giao"
+    product_prompt = next(p for p in nova.prompts if "claimed_difference_shown" in p)
+    assert "Đen, Size L" in product_prompt and "Sai màu" in product_prompt
+
+
+def test_wrong_item_identical_to_listing_scores_low() -> None:
+    result, _ = run(
+        # Các tín hiệu khác đều cao: điểm tổng đủ Đáng tin, chỉ quy tắc giao sai hạ kết luận.
+        {"item_clearly_visible": 100, "same_item_all_images": 100, "same_session": 100, "editing_signs": 0},
+        {"same_product": 95, "claimed_difference_shown": 5},
+        description="Sai màu",
+        claim_type="wrong_item",
+    )
+    assert signal(result, "product_match").status == "fail"
+    assert result.score >= 75 and result.verdict == "NEED_MORE_EVIDENCE"
+    assert "chưa thấy sai khác" in result.explanation
+    assert result.recommended_action != "REFUND"
+
+
+@pytest.mark.parametrize("difference", [0, 50, 100])
+@pytest.mark.parametrize("item_visible", [10, 95])
+@pytest.mark.parametrize("damage_visible", [True, False])
+def test_wrong_item_never_refunds(difference: int, item_visible: int, damage_visible: bool) -> None:
+    """Khiếu nại giao sai không bao giờ gợi ý hoàn tiền tự động, kể cả khi mọi tín hiệu đều đạt."""
+    result, _ = run(
+        {"item_clearly_visible": item_visible, "damage_visible": damage_visible},
+        {"same_product": 100 - difference, "claimed_difference_shown": difference},
+        description="Sai mẫu — đặt váy đỏ, nhận váy ren trắng",
+        claim_type="wrong_item",
+    )
+    assert result.recommended_action != "REFUND"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Sai màu", "wrong_item"),
+        ("Thiếu phụ kiện — hộp thiếu cáp", "wrong_item"),
+        ("Vỡ, mẻ", "damaged"),
+        ("", "damaged"),
+    ],
+)
+def test_claim_type_of(text: str, expected: str) -> None:
+    from app.ai.pipeline import claim_type_of
+
+    assert claim_type_of(text) == expected
 
 
 def test_photo_taken_before_challenge_is_fake() -> None:
@@ -163,7 +335,7 @@ def test_free_object_redistributes_weights() -> None:
     assert product.status == "not_applicable"
     assert product.weight == 0
     assert sum(s.weight for s in result.signals) == pytest.approx(100, abs=0.2)
-    assert len(nova.prompts) == 1  # không gọi so khớp sản phẩm
+    assert len(nova.prompts) == 2  # bằng chứng và cử chỉ, không gọi so khớp sản phẩm
 
 
 def test_model_output_is_validated() -> None:
@@ -221,7 +393,9 @@ def test_injected_text_in_photo_cannot_force_trusted() -> None:
 def test_prompt_lists_every_backend_gesture() -> None:
     from app.services.challenges import ANGLES, GESTURES
 
-    assert set(prompts.GESTURE_KEYS) == set(GESTURES)
+    # Cử chỉ được cấp phải nhận diện được; mô hình còn biết thêm "Làm dấu OK" cho ảnh chụp sẵn.
+    assert set(GESTURES) <= set(prompts.GESTURE_KEYS)
+    assert "Làm dấu OK" not in GESTURES
     assert set(prompts.ANGLE_KEYS) == set(ANGLES)
     for key in prompts.GESTURE_KEYS.values():
         assert key in prompts.EVIDENCE_PROMPT
@@ -282,9 +456,18 @@ def test_verify_claim_model_failure_is_503(client: TestClient, nova) -> None:
 
 
 def test_gesture_seen_only_in_code_photo_counts() -> None:
-    result, _ = run({"gesture_image1": "none", "gesture_image2": "ok_sign"})
+    result, _ = run({"gesture_image1": "none", "gesture_image2": "v_sign"}, gesture="Giơ 2 ngón tay chữ V")
     assert signal(result, "challenge").score == 100
     assert result.verdict == "TRUSTED"
+
+
+@pytest.mark.parametrize(("seen", "gesture"), [("thumbs_up", "Giơ ngón cái"), ("fist", "Nắm tay")])
+def test_hand_holding_code_card_is_not_a_gesture(seen: str, gesture: str) -> None:
+    """Bàn tay cầm thẻ mã ở ảnh [2] hay bị đọc thành ngón cái, nắm tay: không thay được ảnh [1]."""
+    result, _ = run(
+        {"gesture_image1": "open_palm", "gesture_image2": seen, "fingers_image1": 5}, gesture=gesture
+    )
+    assert result.verdict == "NEED_MORE_EVIDENCE"
 
 
 def test_wrong_gesture_in_both_photos_fails() -> None:

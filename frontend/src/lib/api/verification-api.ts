@@ -66,6 +66,9 @@ export async function verifyClaim(
   form.append("challenge_id", input.challengeId);
   form.append("order_id", input.orderId);
   form.append("description", input.description.slice(0, 1000));
+  // Mô tả có dạng "Lỗi 1, Lỗi 2 — ghi chú": phần trước dấu gạch là lý do hoàn người mua chọn,
+  // backend dùng để phân biệt khiếu nại hỏng và giao sai.
+  form.append("issue", input.description.split(" — ")[0].slice(0, 200));
 
   compressedBlobs.forEach((blob, i) => {
     const ext = blob.type === "image/png" ? "png" : "jpg";

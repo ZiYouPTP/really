@@ -14,11 +14,13 @@ from app.storage.base import (
     StoreUnavailableError,
 )
 
-# Cùng dữ liệu với migrations/001_init.sql sau khi chạy 002_san_pham_that.sql:
+# Cùng dữ liệu với Supabase sau migrations 001–004 (ngày đặt chỉ gần đúng):
 # (mã, sản phẩm, phân loại, giá, phí ship, shop, nhãn shop, danh mục, đặt cách đây n ngày, lỗi hoàn)
 DEMO_ORDER_SEED = (
-    ("DH-240093", "Áo ba lỗ nam cotton gân", "Trắng, Size L", 59000, 15000,
-     "NVDIA SHOP", "Star Shop", "shirt", 9, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Khác"]),
+    ("DH-240093", "Áo Ba Lỗ Vải Dry Gân Nhiều Màu", "Trắng, Size L", 126000, 0,
+     "NVDIA SHOP", "Star Shop", "shirt", 9, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Sai màu", "Khác"]),
+    ("DH-240094", "Áo Ba Lỗ Vải Dry Gân Nhiều Màu", "Đen, Size L", 126000, 0,
+     "NVDIA SHOP", "Star Shop", "shirt", 37, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Sai màu", "Khác"]),
     ("DH-240112", "Ly thủy tinh Ice+ 250 ml", "Trong suốt, in chữ", 25000, 15000,
      "NVDIA SHOP", "Star Shop", "cup", 8, ["Vỡ, mẻ", "Nứt", "Bong chữ in", "Khác"]),
     ("DH-240117", "Bát sứ trắng trơn 11,5 cm", "Trắng, 1 cái", 35000, 15000,
@@ -29,8 +31,22 @@ DEMO_ORDER_SEED = (
      "NVDIA SHOP", "Star Shop", "flower", 3, ["Héo, úa", "Dập cánh", "Gãy cành", "Khác"]),
     ("DH-240064", "Cành hoa bằng lăng tím", "Tím, 1 cành", 30000, 0,
      "NVDIA SHOP", "Star Shop", "flower", 6, ["Héo, úa", "Rụng hoa", "Gãy cành", "Khác"]),
-    ("DH-FREE", "Đồ vật bất kỳ", "Chế độ thử cho giám khảo", 0, 0,
-     "Really Demo", None, "cup", 0, ["Hỏng, vỡ", "Trầy xước", "Khác"]),
+    ("DH-240121", "Cốc thủy tinh có quai 350 ml", "Trong suốt, 1 cái", 39000, 15000,
+     "NVDIA SHOP", "Star Shop", "cup", 14, ["Vỡ, mẻ", "Nứt", "Sai mẫu", "Khác"]),
+    ("DH-240122", "Áo polo thể thao phối sọc", "Đen phối xám, Size L", 185000, 15000,
+     "NVDIA SHOP", "Star Shop", "shirt", 12, ["Rách, lỗi may", "Bẩn, ố vải", "Sai màu", "Khác"]),
+    ("DH-240123", "Áo polo cổ bẻ thêu chữ", "Trắng cổ nâu, Size L", 165000, 15000,
+     "NVDIA SHOP", "Star Shop", "shirt", 11, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Khác"]),
+    ("DH-240124", "Quần short thể thao lưng thun", "Nâu, Size L", 115000, 15000,
+     "NVDIA SHOP", "Star Shop", "pants", 10, ["Rách, lỗi may", "Bẩn, ố vải", "Sai kích thước", "Khác"]),
+    ("DH-240125", "Váy dạ hội xếp nếp đính cài", "Nâu, Size M", 450000, 0,
+     "NVDIA SHOP", "Star Shop", "shirt", 5, ["Rách, lỗi may", "Sai màu", "Sai mẫu", "Khác"]),
+    ("DH-240126", "Váy dạ hội cổ đổ", "Đỏ rượu vang, Size M", 490000, 0,
+     "NVDIA SHOP", "Star Shop", "shirt", 2, ["Rách, lỗi may", "Sai màu", "Sai mẫu", "Khác"]),
+    ("DH-240127", "Váy dạ hội cổ yếm", "Đỏ rượu vang, Size M", 470000, 0,
+     "NVDIA SHOP", "Star Shop", "shirt", 1, ["Rách, lỗi may", "Sai màu", "Sai mẫu", "Khác"]),
+    ("DH-FREE", "Đồ vật bất kỳ", "Sản phẩm thử", 0, 0,
+     "NVDIA SHOP", None, "cup", 0, ["Hỏng, vỡ", "Trầy xước", "Khác"]),
 )  # fmt: skip
 
 

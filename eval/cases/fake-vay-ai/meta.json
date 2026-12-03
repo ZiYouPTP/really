@@ -1,0 +1,17 @@
+{
+  "case_id": "fake-vay-ai",
+  "order_id": "DH-240126",
+  "product": "Váy dạ hội cổ đổ đỏ rượu vang",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "medium",
+  "challenge": null,
+  "issue": "Rách, lỗi may",
+  "description": "Váy bị rách nhiều chỗ",
+  "source": [
+    "DATA-03/vay_2(AI)/2.png",
+    "DATA-03/vay_2(AI)/3.png",
+    "DATA-03/vay_2(AI)/1.png"
+  ],
+  "note": "Gemini vẽ thêm vết rách lên ảnh váy thật (DATA-02/vay_2_DEMO, mã 889, xòe bàn tay). Thẻ mã và cử chỉ trong ảnh là của lần chụp cũ, không khớp thử thách mới"
+}

@@ -21,9 +21,10 @@ from PIL import ExifTags, Image, ImageOps
 HASH_SIZE = 16  # 16 x 16 = 256 bit
 # Đo trên eval/: ảnh AI sửa từ ảnh shop cách 70–91 bit, ảnh chụp thật cách ít nhất 101 bit.
 LISTING_DUPLICATE_BITS = 92
-# Đo trên eval/: ảnh bị sửa mã hoặc sửa vết hỏng cách ảnh gốc 4–15 bit; hai ca thật khác nhau cách nhau
-# ít nhất 70 bit. 0 bit là gửi lại y nguyên (ví dụ chạy lại bộ đánh giá).
-EDITED_REUSE_BITS = 40
+# Đo trên eval/: ảnh bị sửa mã hoặc sửa vết hỏng cách ảnh gốc 4–18 bit; hai ca khác nhau cách nhau ít nhất
+# 66 bit, nhưng ảnh cử chỉ và ảnh mã của CÙNG một lần chụp (cùng chỗ, chụp liền nhau) có thể chỉ cách 40 bit.
+# 0 bit là gửi lại y nguyên (ví dụ chạy lại bộ đánh giá).
+EDITED_REUSE_BITS = 24
 SELF_DUPLICATE_BITS = 12
 CLOCK_SKEW = timedelta(seconds=5)
 FUTURE_TOLERANCE = timedelta(minutes=2)
@@ -42,6 +43,9 @@ AI_MARKERS = (
 EDITOR_SOFTWARE = ("photoshop", "gimp", "snapseed", "picsart", "lightroom", "canva", "meitu", "facetune")
 
 
+LISTING_DUPLICATE_TEXT = "Ảnh gần trùng ảnh shop đăng bán"
+
+
 @dataclass
 class Finding:
     penalty: int
@@ -54,6 +58,20 @@ class ForensicsResult:
     score: int
     findings: list[Finding] = field(default_factory=list)
     hashes: list[int] = field(default_factory=list)  # dHash của 3 ảnh, lưu kèm khiếu nại để so lần sau
+    listing_near: list[int] = field(default_factory=list)  # chỉ số ảnh ([1], [2]) gần trùng ảnh shop
+
+    def relax_listing_duplicate(self, verified: set[int]) -> None:
+        """Hạ "gần trùng ảnh shop" thành dấu hiệu nhẹ khi mọi ảnh gần trùng đều chứa phần thử thách vừa cấp
+        (ảnh [1] có cử chỉ, ảnh [2] có mã): ảnh shop lấy lại không thể có những thứ này, nên gần trùng chỉ do
+        chụp cùng nơi (mặt bàn, nền tường). Tính lại điểm."""
+        if not self.listing_near or not set(self.listing_near) <= verified:
+            return
+        for finding in self.findings:
+            if finding.text == LISTING_DUPLICATE_TEXT and finding.strong:
+                finding.strong = False
+                finding.penalty = 20
+                finding.text = "Nền ảnh giống ảnh shop đăng bán (cùng nơi chụp)"
+        self.score = max(0, 100 - sum(finding.penalty for finding in self.findings))
 
     @property
     def strong(self) -> bool:
@@ -149,11 +167,17 @@ def analyze(
 
     # 3. Gần trùng ảnh shop đăng bán (bỏ ảnh [0] vì là ảnh cận, dễ trùng nền một cách tình cờ)
     hashes = [dhash(ImageOps.exif_transpose(image)) for image in opened]
+    listing_near: list[int] = []
     if listing_images:
         listing_hashes = [dhash(ImageOps.exif_transpose(_open(data))) for data in listing_images]
-        closest = min(distance(h, ref) for h in hashes[1:] for ref in listing_hashes)
-        if closest <= LISTING_DUPLICATE_BITS:
-            findings.append(Finding(70, "Ảnh gần trùng ảnh shop đăng bán", strong=True))
+        listing_near = [
+            index
+            for index in (1, 2)
+            if index < len(hashes)
+            and min(distance(hashes[index], ref) for ref in listing_hashes) <= LISTING_DUPLICATE_BITS
+        ]
+        if listing_near:
+            findings.append(Finding(70, LISTING_DUPLICATE_TEXT, strong=True))
     if previous_hashes:
         near = [distance(h, old) for h in hashes[1:] for old in previous_hashes]
         if any(0 < d <= EDITED_REUSE_BITS for d in near):
@@ -172,4 +196,4 @@ def analyze(
         findings.append(Finding(10, "Có ảnh PNG, không phải ảnh chụp từ camera trong app"))
 
     score = max(0, 100 - sum(finding.penalty for finding in findings))
-    return ForensicsResult(score=score, findings=findings, hashes=hashes)
+    return ForensicsResult(score=score, findings=findings, hashes=hashes, listing_near=listing_near)

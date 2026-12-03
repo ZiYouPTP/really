@@ -1,0 +1,21 @@
+{
+  "case_id": "real-aoden-405",
+  "order_id": "DH-240122",
+  "product": "Áo polo thể thao phối sọc",
+  "group": "real",
+  "expected_verdict": "TRUSTED",
+  "difficulty": "medium",
+  "challenge": {
+    "code": "405",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp từ trên xuống"
+  },
+  "issue": "Rách, lỗi may",
+  "description": "Cổ áo bị rách tưa",
+  "source": [
+    "DATA-02/aoden-hu-that/0.jpg",
+    "DATA-02/aoden-hu-that/1.jpg",
+    "DATA-02/aoden-hu-that/2.jpg"
+  ],
+  "note": "Ảnh [0] cắt cận cổ áo rách từ 0.jpg"
+}

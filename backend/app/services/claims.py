@@ -6,11 +6,12 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta, timezone
 
 from app.ai.bedrock import NovaClient
-from app.ai.pipeline import LABELS, WEIGHTS, VerifyInput, VerifyResult, verify
+from app.ai.pipeline import LABELS, WEIGHTS, VerifyInput, VerifyResult, claim_type_of, verify
 from app.config import Settings
 from app.errors import ApiError
 from app.schemas import Claim, Evidence, Region, Signal
 from app.services.challenges import iso
+from app.services.verification import FREE_ORDER_ID
 from app.storage.base import ClaimRecord, SignalRecord, Store, StoreUnavailableError
 
 log = logging.getLogger(__name__)
@@ -126,7 +127,8 @@ def verify_and_store(
         latency_ms=result.latency_ms,
     )
     store.insert_claim(record)
-    if source == "live":
+    # Đơn "đồ vật bất kỳ" luôn mở để giám khảo thử nhiều lần; không khóa ở return_review.
+    if source == "live" and inp.order_id != FREE_ORDER_ID:
         store.set_order_status(inp.order_id, "return_review")
     return record
 
@@ -204,6 +206,7 @@ def to_claim(record: ClaimRecord, urls: dict[str, str] | None = None) -> Claim:
         )
     return Claim(
         claim_id=record.claim_id,
+        claim_type=claim_type_of(record.description),
         order_id=record.order_id,
         buyer_id=record.buyer_id,
         buyer_name=record.buyer_name or "",

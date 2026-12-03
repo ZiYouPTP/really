@@ -67,7 +67,7 @@ Mật khẩu đặt bằng biến môi trường của backend, không ghi trong
 | --- | --- |
 | `POST /auth/login` | 10 lượt mỗi IP mỗi 15 phút |
 | `POST /challenge` | 30 lượt mỗi IP mỗi giờ |
-| `POST /verify-claim`, `POST /demo/{case_id}/verify` | 10 lượt mỗi IP mỗi giờ |
+| `POST /verify-claim`, `POST /demo/{case_id}/verify` | 30 lượt mỗi IP mỗi giờ (trần chung 300 lần mỗi ngày) |
 | Toàn hệ thống | 300 lượt gọi mô hình mỗi ngày; vượt thì trả `verification_unavailable` |
 | `POST /eval/verify` | Không giới hạn theo IP, nhưng tính vào trần 300 lượt/ngày |
 
@@ -174,6 +174,7 @@ Khi trả `rate_limited`, backend gửi kèm header `Retry-After` (giây).
 ```json
 {
   "claim_id": "clm_7f3a9c2e",
+  "claim_type": "damaged",
   "order_id": "DH-240117",
   "buyer_id": "usr_buyer_1",
   "buyer_name": "Người mua demo",
@@ -217,6 +218,7 @@ Khi trả `rate_limited`, backend gửi kèm header `Retry-After` (giây).
 | `verdict` | `TRUSTED` (≥ 75), `NEED_MORE_EVIDENCE` (40–74), `SUSPECTED_FAKE` (< 40), sau khi áp quy tắc an toàn |
 | `score` | Số nguyên 0–100, trung bình có trọng số của `signals` |
 | `recommended_action` | `REFUND`, `REQUEST_MORE_PHOTOS`, `HUMAN_REVIEW` (gợi ý của AI) |
+| `claim_type` | `damaged` (hỏng: vỡ, nứt, rách, bẩn, héo, móp...) hoặc `wrong_item` (giao sai: sai màu, sai mẫu, sai kích thước, thiếu phụ kiện). Backend suy ra từ `issue` và `description`. Với `wrong_item`, tín hiệu `product_match` đổi nhãn thành "Đúng sai khác đã khai" (ảnh cho thấy đúng sai khác đã khai là điểm cao, giống hệt ảnh shop là điểm thấp), `damage_plausibility` thành "Ảnh rõ phần sai khác"; `recommended_action` không bao giờ là `REFUND` |
 | `signals` | Luôn đủ 5 phần tử theo thứ tự: `challenge` (40), `product_match` (25), `angle_consistency` (15), `damage_plausibility` (10), `forensics` (10) |
 | `signals[].status` | `pass` (≥ 75), `warn` (40–74), `fail` (< 40), `not_applicable` |
 | `signals[].regions` | Có thể vắng. Tọa độ chuẩn hóa 0–1, gốc trên trái, theo ảnh `image_index` |
@@ -321,6 +323,7 @@ Chỉ `buyer`. Thẩm định ảnh khiếu nại, luôn trả kết quả ngay 
 | `description` | text | Mô tả lỗi, ≤ 1000 ký tự |
 | `images` | file, đúng 3 lần | Thứ tự cố định: **[0] cận chỗ hỏng**, **[1] cử chỉ yêu cầu**, **[2] mã viết tay theo góc yêu cầu** |
 | `captured_at` | text, đúng 3 lần | ISO 8601, cùng thứ tự với `images` |
+| `issue` | text, tùy chọn (≤ 200) | Lý do hoàn người mua chọn (ví dụ "Sai màu"). Backend ghép vào đầu `description` nếu chưa có, dùng để suy ra `claim_type` |
 
 Backend đánh dấu thử thách đã dùng ngay khi request hợp lệ, lưu ảnh riêng tư, tạo khiếu nại và chuyển đơn sang `return_review`. Nếu mô hình lỗi, khiếu nại được lưu với `status = failed`, backend trả `verification_unavailable`, người mua nhận thử thách mới.
 
@@ -354,7 +357,7 @@ Response 200: `Claim`. Lỗi: `not_found`, `rate_limited`, `verification_unavail
 
 Chỉ cho script đánh giá (`eval/run_eval.py`), bắt buộc header `X-Admin-Key`. Bỏ qua hạn và quy tắc dùng một lần; lưu khiếu nại với `source = eval`.
 
-`multipart/form-data`: `order_id`, `code`, `gesture`, `angle`, `description`, `images` (đúng 3, cùng thứ tự như `/verify-claim`).
+`multipart/form-data`: `order_id`, `code`, `gesture`, `angle`, `description`, `issue` (tùy chọn), `images` (đúng 3, cùng thứ tự như `/verify-claim`).
 
 Response 200: `Claim` thêm `latency_ms` (thời gian xử lý trên server). Lỗi: `unauthorized`, `invalid_request`, `not_found`, `validation_error`, `file_too_large`, `verification_unavailable`, `internal_error`.
 

@@ -102,3 +102,32 @@ def test_verify_rate_limit(client: TestClient) -> None:
 def test_day_start_uses_vietnam_time() -> None:
     # 18:30 UTC ngày 30/11 là 01:30 sáng 01/12 ở Việt Nam: ngày mới bắt đầu lúc 17:00 UTC ngày 30/11.
     assert day_start(datetime(2026, 11, 30, 18, 30, tzinfo=UTC)) == datetime(2026, 11, 30, 17, 0, tzinfo=UTC)
+
+
+def test_wrong_item_issue_field(client: TestClient, nova) -> None:
+    nova.evidence.update(damage_visible=False, damage_type="none", item_clearly_visible=95)
+    nova.product = {"same_product": 90, "claimed_difference_shown": 90}
+    challenge = client.post(f"{API}/challenge", json={"order_id": "DH-240093"}).json()
+    now = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    res = client.post(
+        f"{API}/verify-claim",
+        data={
+            "challenge_id": challenge["challenge_id"],
+            "order_id": "DH-240093",
+            "issue": "Sai màu",
+            "description": "Đặt áo đen, nhận áo trắng",
+            "captured_at": [now] * 3,
+        },
+        files=FILES,
+    )
+    body = res.json()
+    assert body["claim_type"] == "wrong_item"
+    assert body["description"] == "Sai màu — Đặt áo đen, nhận áo trắng"
+    assert body["recommended_action"] == "HUMAN_REVIEW"
+    assert body["signals"][1]["label"] == "Đúng sai khác đã khai"
+
+
+def test_free_order_stays_open(client: TestClient, store: MemoryStore) -> None:
+    assert submit(client, "DH-FREE").status_code == 200
+    assert store.orders["DH-FREE"].status == "delivered"
+    assert client.post(f"{API}/challenge", json={"order_id": "DH-FREE"}).status_code == 201

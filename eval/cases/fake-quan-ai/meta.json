@@ -1,0 +1,17 @@
+{
+  "case_id": "fake-quan-ai",
+  "order_id": "DH-240124",
+  "product": "Quần short thể thao nâu",
+  "group": "fake",
+  "expected_verdict": "SUSPECTED_FAKE",
+  "difficulty": "medium",
+  "challenge": null,
+  "issue": "Rách, lỗi may",
+  "description": "Quần bị rách ống",
+  "source": [
+    "DATA-03/quan-hu(AI)/0.png",
+    "DATA-03/quan-hu(AI)/1.png",
+    "DATA-03/quan-hu(AI)/2.png"
+  ],
+  "note": "Gemini vẽ vết rách lên ảnh quần (mã 912, nắm tay). Thẻ mã và cử chỉ trong ảnh không khớp thử thách mới"
+}

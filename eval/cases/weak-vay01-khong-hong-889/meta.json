@@ -1,0 +1,21 @@
+{
+  "case_id": "weak-vay01-khong-hong-889",
+  "order_id": "DH-240125",
+  "product": "Váy dạ hội xếp nếp nâu",
+  "group": "missing",
+  "expected_verdict": "NEED_MORE_EVIDENCE",
+  "difficulty": "medium",
+  "challenge": {
+    "code": "889",
+    "gesture": "Xòe bàn tay",
+    "angle": "Chụp nghiêng"
+  },
+  "issue": "Rách, lỗi may",
+  "description": "",
+  "source": [
+    "DATA-02/vay_1_DEMO/0.jpg",
+    "DATA-02/vay_1_DEMO/1.jpg",
+    "DATA-02/vay_1_DEMO/2.jpg"
+  ],
+  "note": "Đúng váy đã đặt, đúng thử thách nhưng không thấy chỗ rách: phải yêu cầu chụp cận chỗ hỏng"
+}

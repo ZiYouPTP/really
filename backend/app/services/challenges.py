@@ -11,10 +11,11 @@ from app.config import Settings
 from app.errors import ApiError
 from app.storage.base import ChallengeRecord, Store
 
-# Khớp với ảnh thật trong eval/cases: mỗi cử chỉ dễ nhận ra bằng một bàn tay.
+# Cử chỉ được cấp trong thử thách: mỗi cử chỉ dễ nhận ra bằng một bàn tay. "Làm dấu OK" không còn được
+# cấp vì Nova nhận sai nhiều (thành xòe tay hoặc chữ V); mô hình vẫn nhận diện được nó (prompts.GESTURE_KEYS)
+# để chấm ảnh chụp sẵn trong bộ đánh giá và ca demo cũ.
 GESTURES = (
     "Giơ ngón cái",
-    "Làm dấu OK",
     "Nắm tay",
     "Giơ 2 ngón tay chữ V",
     "Xòe bàn tay",
